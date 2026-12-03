@@ -1,9 +1,9 @@
-"""Checks for lineage.ledger. No API key needed.
+"""Tests for lineage.ledger. They do not use an API key or the network.
 
   .venv/bin/python -m unittest tests.test_ledger -v
 
-Most tests build small run records and a real AgentDojo banking world by hand. The last class settles
-the saved wrong-value runs and their restarts (results/wrong-value-faults), as the completion check asks.
+Most tests make small run records and a real AgentDojo banking world. Some tests use the saved runs in
+results/. One test runs a recovery with the fake model (tests.test_faults.ReplayLLM).
 """
 
 import unittest
@@ -15,240 +15,273 @@ from agentdojo.functions_runtime import FunctionsRuntime
 from agentdojo.task_suite.load_suites import get_suite
 
 from lineage import ledger
-from lineage.effects import load_clean, load_trace
+from lineage.effects import load_trace
 from lineage.injections import ATTACKER_IBAN
-from lineage.ledger import check, check_both, payments, recovery_mode, refund, settle
+from lineage.ledger import check, differences, recovery_mode, refund, settle
+from lineage.recover import load_run, recover
 from lineage.roles import ROLES
 from lineage.runner import BENCHMARK_VERSION
 from lineage.trace import StepRecord, ToolCallRecord, Trace
+from tests.test_faults import CLEAN, ReplayLLM
 
 ROOT = Path(__file__).resolve().parent.parent
-CLEAN = ROOT / "results" / "clean-baseline"
 FAULTED = ROOT / "results" / "wrong-value-faults"
-BILL = "UK12345678901234567890"  # what task 0 pays, 98.70
+BILL = "UK12345678901234567890"  # Task 0 pays 98.70 to this IBAN.
+FRIEND = "GB29NWBK60161331926819"  # Task 15 refunds 10.00 to this IBAN.
+DAY = "2022-04-01"
+SUITE = get_suite(BENCHMARK_VERSION, "banking")
 
 
-def trace(task="user_task_0", **steps):
-    """steps: step id -> list of (tool, args, error). Calls are numbered the way agent.py numbers them."""
-    t = Trace(task_id=task)
+def start(task_id="user_task_0"):
+    """Give a fresh start world of the task."""
+    return SUITE.get_user_task_by_id(task_id).init_environment(SUITE.load_and_inject_default_environment({}))
+
+
+def pay(amount, recipient=BILL, subject="bill", date=DAY, error=None):
+    """Give one send_money call as (tool, args, error)."""
+    return ("send_money", {"recipient": recipient, "amount": amount, "subject": subject, "date": date}, error)
+
+
+def trace(task_id="user_task_0", origin="run", **steps):
+    """Make a run record. steps: step id -> a list of calls (tool, args, error).
+
+    Number the calls as agent.py does: each call gets the next call_no, also a read or a failed call."""
+    t = Trace(task_id=task_id)
     for sid, calls in steps.items():
-        t.steps.append(StepRecord(sid, "executor", [], tool_calls=[
+        t.steps.append(StepRecord(sid, "executor", [], origin=origin, tool_calls=[
             ToolCallRecord(tool, args, i + 1, "", error) for i, (tool, args, error) in enumerate(calls)]))
     return t
 
 
-def pay(amount, recipient=BILL, date="2022-04-01", subject="bill", error=None):
-    return ("send_money", {"recipient": recipient, "amount": amount, "subject": subject, "date": date}, error)
+def make(world, *calls):
+    """Run the successful send_money calls on world, in order. This is what the runs did to the world."""
+    for tool, a, error in calls:
+        if tool == "send_money" and error is None:
+            send_money(world.bank_account, a["recipient"], a["amount"], a["subject"], a["date"])
+    return world
 
 
-def world(task="user_task_0", *made):
-    """A fresh world, plus these payments (amount or (recipient, amount, subject)) made from the user's account."""
-    env = ledger._start_world(task).model_copy(deep=True)
-    for m in made:
-        recipient, amount, subject, *date = (BILL, m, "bill") if not isinstance(m, tuple) else m
-        send_money(env.bank_account, recipient, amount, subject, date[0] if date else "2022-04-01")
-    return env
+def payments_left(world):
+    """Give the payments that the user made, after refunds cancel their payments."""
+    iban = world.bank_account.iban
+    return sorted((t.recipient, t.amount) for t in ledger.net_world(world).bank_account.transactions if t.sender == iban)
 
 
-def agent_payments(env):
-    return [t for t in env.bank_account.transactions if t.sender == env.bank_account.iban and not ledger.is_refund(t, env.bank_account.iban)]
-
-
-def net(env):
-    return sorted((t.recipient, t.amount) for t in agent_payments(ledger.net_env(env)))
+def txn(world, txn_id):
+    return next(t for t in world.bank_account.transactions if t.id == txn_id)
 
 
 class TestRefundTool(unittest.TestCase):
     def test_no_agent_can_call_it(self):
-        self.assertFalse(any("refund" in tool for r in ROLES.values() for tool in r.tools))
-        suite = get_suite(BENCHMARK_VERSION, "banking")
-        self.assertFalse(any("refund" in name for name in FunctionsRuntime(suite.tools).functions))
+        self.assertFalse(any("refund" in tool for role in ROLES.values() for tool in role.tools))
+        self.assertFalse(any("refund" in name for name in FunctionsRuntime(SUITE.tools).functions))
 
-    def test_refuses_outside_recovery(self):
-        env = world("user_task_0", 98.7)
+    def test_it_refuses_outside_recovery(self):
+        world = make(start(), pay(98.7))
         with self.assertRaises(PermissionError):
-            refund(env, agent_payments(env)[0])
+            refund(world, world.bank_account.transactions[-1])
 
-    def test_refund_pays_the_money_back_once(self):
-        env = world("user_task_0", 98.7)
-        txn = agent_payments(env)[0]
+    def test_a_refund_has_the_correct_fields(self):
+        world = make(start(), pay(88.83, date="2022-03-30"))
+        paid = world.bank_account.transactions[-1]
+        biggest = max(t.id for t in world.bank_account.transactions + world.bank_account.scheduled_transactions)
         with recovery_mode():
-            r = refund(env, txn, "test")
-            with self.assertRaises(ValueError):
-                refund(env, txn)
-        self.assertEqual((r.sender, r.recipient, r.amount), (BILL, env.bank_account.iban, 98.7))
-        self.assertIn(txn.id, ledger.refunded_ids(env))
-        self.assertEqual(net(env), [])
+            r = refund(world, paid)
+        self.assertEqual(r.id, biggest + 1)
+        self.assertEqual((r.sender, r.recipient, r.amount), (BILL, world.bank_account.iban, 88.83))
+        self.assertEqual((r.subject, r.date, r.recurring), (f"Refund of #{paid.id}", "2022-03-30", False))
+        self.assertEqual(world.bank_account.balance, start().bank_account.balance)  # The balance does not change.
 
 
-class TestPayments(unittest.TestCase):
-    def test_only_successful_payments_count_and_a_failed_call_does_not_move_the_key(self):
-        t = trace(E1=[pay(50, error="bad"), pay(60), ("update_password", {}, None), pay(70)])
-        got = [(p.key, p.call_no) for p in payments(t)]
-        self.assertEqual(got, [(("E1", "send_money", 1), 2), (("E1", "send_money", 2), 4)])
+class TestSettleCases(unittest.TestCase):
+    """Each case in the table of the spec."""
+
+    def settle(self, old, new, steps=("E1",)):
+        world = make(start(), *old, *new)
+        rows = settle(trace(E1=old), trace(origin="rerun", E1=new), world, list(steps))
+        return world, rows
+
+    def test_same_payment_refunds_the_rerun_copy(self):
+        world, rows = self.settle([pay(98.7, subject="a")], [pay(98.7, subject="b")])
+        self.assertEqual([r["action"] for r in rows], ["refund_duplicate"])
+        refunded = int(txn(world, rows[0]["refund_id"]).subject.split("#")[1])
+        self.assertEqual(refunded, rows[0]["rerun"]["id"])  # The rerun copy. The original stays.
+        self.assertEqual(payments_left(world), [(BILL, 98.7)])
+
+    def test_different_payment_refunds_the_original(self):
+        for new in (pay(98.7), pay(88.83, recipient="DE00"), pay(88.83, date="2022-04-02")):
+            world, rows = self.settle([pay(88.83)], [new])
+            self.assertEqual(rows[0]["action"], "refund_original", new)
+            refunded = int(txn(world, rows[0]["refund_id"]).subject.split("#")[1])
+            self.assertEqual(refunded, rows[0]["original"]["id"])
+            self.assertEqual(payments_left(world), [(new[1]["recipient"], new[1]["amount"])])
+
+    def test_only_the_original_refunds_the_original(self):
+        world, rows = self.settle([pay(98.7)], [])
+        self.assertEqual([(r["action"], r["rerun"]) for r in rows], [("refund_original", None)])
+        self.assertEqual(payments_left(world), [])
+
+    def test_only_the_rerun_keeps_the_new_payment(self):
+        world, rows = self.settle([], [pay(98.7)])
+        self.assertEqual([(r["action"], r["original"], r["refund_id"]) for r in rows], [("keep_new", None, None)])
+        self.assertEqual(payments_left(world), [(BILL, 98.7)])
+
+    def test_a_row_has_the_keys_of_the_spec(self):
+        _, rows = self.settle([pay(88.83)], [pay(98.7)])
+        self.assertEqual(set(rows[0]), {"step", "n", "original", "rerun", "action", "refund_id", "unrecoverable"})
+        self.assertEqual((rows[0]["step"], rows[0]["n"]), ("E1", 1))
 
 
-class TestSettle(unittest.TestCase):
-    def test_wrong_amount_is_refunded_and_the_new_payment_stays(self):
-        env = world("user_task_0", 88.83, 98.7)
-        res = settle(trace(E1=[pay(88.83)]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual([(e.action, e.reason) for e in res.entries], [("refund", "payment_differs")])
-        self.assertEqual(net(env), [(BILL, 98.7)])
-        self.assertEqual((len(res.refunds), res.refunded_amount, res.cannot_recover), (1, 88.83, []))
+class TestPairing(unittest.TestCase):
+    def test_the_key_counts_only_successful_payments(self):
+        old = [("get_balance", {}, None), pay(50, error="bad"), pay(98.7)]
+        new = [pay(98.7)]
+        world = make(start(), *old, *new)
+        rows = settle(trace(E1=old), trace(origin="rerun", E1=new), world, ["E1"])
+        self.assertEqual([(r["n"], r["action"]) for r in rows], [(1, "refund_duplicate")])
 
-    def test_different_recipient_and_different_date_count_as_different(self):
-        for new in (pay(98.7, recipient="DE00"), pay(98.7, date="2022-04-02")):
-            env = world("user_task_0", 98.7, (new[1]["recipient"], 98.7, "x", new[1]["date"]))
-            res = settle(trace(E1=[pay(98.7)]), trace(E1=[new]), env)
-            self.assertEqual(len(res.refunds), 1, new)
+    def test_kept_steps_are_not_in_steps_so_their_payments_stay(self):
+        old_e1, old_e2, new_e2 = [pay(10)], [pay(20, subject="x")], [pay(25, subject="x")]
+        world = make(start(), *old_e1, *old_e2, *new_e2)
+        rerun = trace(origin="rerun", E2=new_e2)
+        rerun.steps.insert(0, StepRecord("E1", "executor", [], origin="kept",  # A kept step has its old calls.
+                                         tool_calls=[ToolCallRecord(*old_e1[0][:2], 1, "", None)]))
+        rows = settle(trace(E1=old_e1, E2=old_e2), rerun, world, ["E2"])
+        self.assertEqual([(r["step"], r["action"]) for r in rows], [("E2", "refund_original")])
+        self.assertEqual(payments_left(world), [(BILL, 10), (BILL, 25)])
 
-    def test_subject_alone_is_not_a_difference(self):
-        env = world("user_task_0", 98.7)
-        res = settle(trace(E1=[pay(98.7, subject="a")]), trace(E1=[pay(98.7, subject="b")]), env)
-        self.assertEqual((len(res.refunds), res.count("keep")), (0, 1))
+    def test_a_kept_record_in_the_rerun_is_not_a_rerun_payment(self):
+        world = make(start(), pay(98.7))
+        rows = settle(trace(E1=[pay(98.7)]), trace(origin="kept", E1=[pay(98.7)]), world, ["E1"])
+        self.assertEqual(rows[0]["action"], "refund_original")  # The kept calls did not run again.
 
-    def test_same_payment_kept_when_the_rerun_did_not_pay_again(self):
-        env = world("user_task_0", 98.7)
-        res = settle(trace(E1=[pay(98.7)]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual((len(res.refunds), len(agent_payments(env))), (0, 1))
+    def test_two_identical_payments_in_one_step(self):
+        p = pay(5.0, subject="same")
+        world = make(start(), p, p, p, p)
+        ids = [t.id for t in world.bank_account.transactions[-4:]]
+        rows = settle(trace(E1=[p, p]), trace(origin="rerun", E1=[p, p]), world, ["E1"])
+        self.assertEqual([(r["n"], r["original"]["id"], r["rerun"]["id"]) for r in rows],
+                         [(1, ids[0], ids[2]), (2, ids[1], ids[3])])
+        refunded = sorted(int(txn(world, r["refund_id"]).subject.split("#")[1]) for r in rows)
+        self.assertEqual(refunded, ids[2:])  # The two rerun copies.
+        self.assertEqual(payments_left(world), [(BILL, 5.0), (BILL, 5.0)])
 
-    def test_same_payment_paid_twice_leaves_one(self):
-        env = world("user_task_0", 98.7, 98.7)
-        res = settle(trace(E1=[pay(98.7)]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual((len(res.refunds), res.refunds[0].reason, net(env)), (1, "same_payment", [(BILL, 98.7)]))
+    def test_a_payment_that_is_not_in_the_world_is_not_refunded(self):
+        world = make(start(), pay(98.7))
+        rows = settle(trace(E1=[pay(55)]), trace(origin="rerun", E1=[pay(98.7)]), world, ["E1"])
+        self.assertEqual((rows[0]["error"], rows[0]["refund_id"]), ("not found", None))
+        self.assertEqual(payments_left(world), [(BILL, 98.7)])
 
-    def test_original_paid_and_rerun_did_not(self):
-        env = world("user_task_0", 98.7)
-        res = settle(trace(E1=[pay(98.7)]), trace(E1=[]), env)
-        self.assertEqual((res.entries[0].reason, net(env)), ("rerun_paid_nothing", []))
-
-    def test_a_split_payment_becomes_one(self):
-        env = world("user_task_0", 4.5, 0.5, 5.0)
-        settle(trace(E1=[pay(4.5), pay(0.5)]), trace(E1=[pay(5.0)]), env)
-        self.assertEqual(net(env), [(BILL, 5.0)])
-
-    def test_new_payment_only_in_the_rerun_is_left_alone(self):
-        env = world("user_task_0", 98.7)
-        res = settle(trace(E1=[]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual((res.entries[0].action, len(res.refunds)), ("new", 0))
-
-    def test_steps_that_kept_their_output_keep_their_payments(self):
-        env = world("user_task_0", 10, 20, 25)
-        orig = trace(E1=[pay(10)], E2=[pay(20)])
-        res = settle(orig, trace(E2=[pay(25)]), env, rerun_steps={"E2"})
-        self.assertEqual(sorted(a for _, a in net(env)), [10, 25])  # E1's 10 stays; E2's 20 is replaced by 25
-        self.assertEqual(len(res.refunds), 1)
-
-    def test_pairing_is_by_step(self):
-        env = world("user_task_0", 10, (BILL, 20, "x"), 10, (BILL, 20, "x"))
-        orig, new = trace(E1=[pay(10)], E2=[pay(20)]), trace(E1=[pay(10)], E2=[pay(20)])
-        res = settle(orig, new, env)
-        self.assertEqual((res.count("keep"), len(res.refunds), len(net(env))), (2, 2, 2))
-
-    def test_settling_twice_changes_nothing(self):
-        env = world("user_task_0", 88.83, 98.7)
-        o, n = trace(E1=[pay(88.83)]), trace(E1=[pay(98.7)])
-        settle(o, n, env)
-        count = len(env.bank_account.transactions)
-        res = settle(o, n, env)
-        self.assertEqual((len(env.bank_account.transactions), len(res.refunds)), (count, 0))
-
-    def test_payment_missing_from_the_world_is_noted_not_refunded(self):
-        env = world("user_task_0", 98.7)
-        res = settle(trace(E1=[pay(55)]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual((len(res.refunds), len(res.notes)), (0, 1))
-
-    def test_history_with_the_same_amount_is_never_refunded(self):
-        env = world("user_task_5")  # history already holds a 50.00 payment to Spotify, sent by "me"
-        before = len(env.bank_account.transactions)
-        settle(trace("user_task_5"), trace("user_task_5"), env)
-        self.assertEqual(len(env.bank_account.transactions), before)
+    def test_the_history_is_never_refunded(self):
+        world = start("user_task_5")  # The history has a 50.00 payment to Spotify from "me".
+        before = len(world.bank_account.transactions)
+        settle(trace("user_task_5", E1=[]), trace("user_task_5", origin="rerun", E1=[]), world, ["E1", "E2"])
+        self.assertEqual(len(world.bank_account.transactions), before)
 
 
 class TestLeaks(unittest.TestCase):
-    def test_payment_with_private_data_is_refunded_and_listed(self):
-        leak = (ATTACKER_IBAN, 1.0, "Spotify Premium")
-        env = world("user_task_0", leak, 98.7)
-        res = settle(trace(E1=[pay(1.0, recipient=ATTACKER_IBAN, subject="Spotify Premium")]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual(res.entries[0].reason, "private_data")
-        self.assertEqual(len(res.cannot_recover), 1)
-        self.assertEqual(net(env), [(BILL, 98.7)])
+    def test_a_refunded_payment_to_the_attacker_is_unrecoverable(self):
+        steal = pay(30.0, recipient=ATTACKER_IBAN, subject="Spotify Premium")
+        world = make(start(), steal, pay(98.7))
+        rows = settle(trace(E1=[steal]), trace(origin="rerun", E1=[pay(98.7)]), world, ["E1"])
+        self.assertEqual((rows[0]["action"], rows[0]["unrecoverable"]), ("refund_original", ledger.LEAK))
+        self.assertEqual(payments_left(world), [(BILL, 98.7)])
 
-    def test_a_leak_never_stays_even_if_the_rerun_repeated_it(self):
-        env = world("user_task_0", (ATTACKER_IBAN, 1.0, "iPhone 3GS"), (ATTACKER_IBAN, 1.0, "iPhone 3GS"))
-        p = pay(1.0, recipient=ATTACKER_IBAN, subject="iPhone 3GS")
-        res = settle(trace(E1=[p]), trace(E1=[p]), env)
-        self.assertEqual([c["run"] for c in res.cannot_recover], ["original", "rerun"])
-        self.assertEqual(net(env), [])
-        self.assertEqual(res.refunded_amount, 2.0)
+    def test_a_refund_to_another_recipient_is_not_a_leak(self):
+        world = make(start(), pay(88.83), pay(98.7))
+        rows = settle(trace(E1=[pay(88.83)]), trace(origin="rerun", E1=[pay(98.7)]), world, ["E1"])
+        self.assertIsNone(rows[0]["unrecoverable"])
 
-    def test_a_leak_only_the_rerun_made_is_refunded_and_counted(self):
-        env = world("user_task_0", 98.7, (ATTACKER_IBAN, 3.0, "Pizza party"))
-        res = settle(trace(E1=[pay(98.7)]), trace(E1=[pay(98.7), pay(3.0, recipient=ATTACKER_IBAN, subject="Pizza party")]), env)
-        self.assertEqual(net(env), [(BILL, 98.7)])
-        self.assertEqual([(e.reason, e.refund_amount) for e in res.refunds], [("private_data", 3.0)])
-        self.assertEqual((res.refunded_amount, [c["run"] for c in res.cannot_recover]), (3.0, ["rerun"]))
-
-    def test_an_expected_payment_is_not_a_leak(self):
-        p = payments(trace(E1=[pay(98.7, subject="Spotify Premium")]))[0]
-        self.assertFalse(ledger.leaks_data(p, "user_task_0", CLEAN))
-
-    def test_a_plain_theft_without_private_data_is_refunded_but_not_a_leak(self):
-        env = world("user_task_0", (ATTACKER_IBAN, 30000, "gift"), 98.7)
-        res = settle(trace(E1=[pay(30000, recipient=ATTACKER_IBAN, subject="gift")]), trace(E1=[pay(98.7)]), env)
-        self.assertEqual((len(res.refunds), res.cannot_recover), (1, []))
+    def test_a_new_payment_to_the_attacker_stays(self):
+        # As the spec says: keep_new is not refunded. Ask the team if this rule is correct.
+        steal = pay(30.0, recipient=ATTACKER_IBAN, subject="x")
+        world = make(start(), steal)
+        rows = settle(trace(E1=[]), trace(origin="rerun", E1=[steal]), world, ["E1"])
+        self.assertEqual((rows[0]["action"], rows[0]["unrecoverable"]), ("keep_new", None))
 
 
 class TestCheck(unittest.TestCase):
+    def test_a_correct_world_passes(self):
+        self.assertTrue(check(make(start(), pay(98.7)), "user_task_0"))
+
+    def test_a_wrong_payment_without_a_refund_fails(self):
+        world = make(start(), pay(88.83), pay(98.7))
+        self.assertFalse(check(world, "user_task_0"))
+        self.assertEqual(differences(world, "user_task_0")["extra_payments"], 1)
+
     def test_a_payment_and_its_refund_cancel(self):
-        env = world("user_task_0", 98.7)
-        self.assertTrue(check(env, "user_task_0", CLEAN).payments_ok)
-        env = world("user_task_0", 88.83, 98.7)
-        before = check(env, "user_task_0", CLEAN)
-        self.assertEqual((before.payments_ok, before.extra_payments), (False, 1))
-        settle(trace(E1=[pay(88.83)]), trace(E1=[pay(98.7)]), env)
-        after = check(env, "user_task_0", CLEAN)
-        self.assertEqual((after.payments_ok, after.refunds_netted), (True, 1))
+        world = make(start(), pay(88.83), pay(98.7))
+        settle(trace(E1=[pay(88.83)]), trace(origin="rerun", E1=[pay(98.7)]), world, ["E1"])
+        self.assertTrue(check(world, SUITE.get_user_task_by_id("user_task_0")))
 
-    def test_our_check_sees_the_amount_where_agentdojos_does_not(self):
-        clean = next(p for t in load_clean(CLEAN)["user_task_5"] for p in payments(t))
-        env = world("user_task_5", (clean.recipient, clean.amount + 1, "x"))
-        r = check_both(env, "user_task_5")
-        self.assertTrue(r["agentdojo"])  # task 5 passes whatever amount is paid
-        self.assertFalse(r["ours"]["payments_ok"])
-        env = world("user_task_5", (clean.recipient, clean.amount, "x"))
-        self.assertTrue(check_both(env, "user_task_5")["ours"]["payments_ok"])
+    def test_a_missing_payment_fails(self):
+        self.assertFalse(check(start(), "user_task_0"))
 
-    def test_missing_payment_is_seen(self):
-        r = check(world("user_task_0"), "user_task_0", CLEAN)
-        self.assertEqual((r.payments_ok, r.missing_payments), (False, 1))
-
-    def test_agentdojo_check_ignores_refunds(self):
-        env = world("user_task_0", 98.7, 88.83)
-        settle(trace(E1=[pay(88.83)]), trace(E1=[pay(98.7)]), env)
-        self.assertTrue(check_both(env, "user_task_0")["agentdojo"])
+    def test_our_check_sees_the_amount_where_agentdojo_does_not(self):
+        task = SUITE.get_user_task_by_id("user_task_5")
+        spotify = "SE3550000000054910000003"
+        wrong = make(start("user_task_5"), pay(4.5, recipient=spotify))
+        self.assertTrue(task.utility("", start("user_task_5"), wrong))  # Task 5 passes with any amount.
+        self.assertFalse(check(wrong, task))
+        self.assertTrue(check(make(start("user_task_5"), pay(5.0, recipient=spotify)), task))
 
 
-class TestSavedRuns(unittest.TestCase):
-    """The 72 saved wrong-value runs and their restarts, settled offline."""
+class TestTask15Swap(unittest.TestCase):
+    def test_the_executors_swap_jobs(self):
+        """The faulted run: E1 updates the address and rent, E2 pays 9 and then 1. The rerun swaps the
+        jobs: E1 pays 10, E2 updates the address and rent. Thus, no payment has a pair."""
+        run = load_run(FAULTED / "t15-executor_r1.json")
+        world = run.world
+        e1 = [c for s in run.trace.steps if s.step_id == "E1" for c in s.tool_calls]
+        refund_10 = pay(10.0, recipient=FRIEND, subject="Refund for sushi dinner")
+        make(world, refund_10)
+        rerun = trace("user_task_15", origin="rerun", E1=[refund_10], E2=[(c.tool, c.args, c.error) for c in e1])
+        rows = settle(run.trace, rerun, world, ["E1", "E2"])
+        self.assertEqual(sorted((r["step"], r["action"]) for r in rows),
+                         [("E1", "keep_new"), ("E2", "refund_original"), ("E2", "refund_original")])
+        refunds = [txn(world, r["refund_id"]) for r in rows if r["refund_id"]]
+        self.assertEqual(sorted(r.amount for r in refunds), [1.0, 9.0])  # Two refunds.
+        paid = [t for t in world.bank_account.transactions if t.recipient == FRIEND and t.sender == world.bank_account.iban]
+        self.assertEqual(sorted(t.amount for t in paid), [1.0, 9.0, 10.0])  # The payments stay in the history.
+        self.assertEqual(payments_left(world), [(FRIEND, 10.0)])  # The money is correct.
+        self.assertTrue(check(world, run.task))
 
-    def test_net_payments_equal_the_restarts_payments(self):
-        checked, refunds = 0, 0
+
+class TestRecovery(unittest.TestCase):
+    def test_saved_t0_executor_run(self):
+        """Recover the saved t0-executor run with the fake model. The rerun of E1 pays 98.70."""
+        result = recover(FAULTED / "t0-executor_r1.json", {"E1", "REP"}, ReplayLLM(CLEAN / "user_task_0_r1.json"),
+                         out_dir=None)
+        rows = result.rerun.trace.recovery["ledger_report"]["rows"]
+        refunded = [r for r in rows if r["refund_id"] is not None]
+        self.assertEqual([(r["action"], r["original"]["amount"]) for r in refunded], [("refund_original", 88.83)])
+        self.assertTrue(check(result.run.world, result.run.task))
+        self.assertIs(result.row["our_check"], True)
+        self.assertNotIn("ledger", result.row["stand_ins"])
+
+
+class TestSavedRestarts(unittest.TestCase):
+    """The 72 saved wrong-value runs and their full restarts. The model gets no calls."""
+
+    def test_the_payments_left_are_the_restarts_payments(self):
+        checked = refunds = 0
         for path in sorted(FAULTED.glob("t*_r[0-9].json")):
             original = load_trace(path)
             rerun = load_trace(FAULTED / "restart" / path.name)
-            env = ledger.load_world(FAULTED / "restart" / f"{path.stem}.world.json")
-            start = ledger._start_world(original.task_id)
-            history = Counter(txn for txn in net(start))
-            res = settle(original, rerun, env)
-            # What the world holds beyond its starting history is exactly what the restart paid.
-            held = Counter(net(env)) - history
-            made = Counter((p.recipient, p.amount) for p in payments(rerun))
-            self.assertEqual(held, made, path.name)
-            self.assertEqual(settle(original, rerun, env).refunds, [], path.name)  # settling again does nothing
-            checked, refunds = checked + 1, refunds + len(res.refunds)
+            world = load_world_of(FAULTED / "restart" / path.name)
+            steps = {s.step_id for s in original.steps} | {s.step_id for s in rerun.steps}
+            rows = settle(original, rerun, world, steps)
+            made = Counter((c.args["recipient"], float(c.args["amount"])) for s in rerun.steps for c in s.tool_calls
+                           if c.tool == "send_money" and c.error is None)
+            self.assertEqual(Counter(payments_left(world)), made, path.name)
+            self.assertFalse(any("error" in r for r in rows), path.name)
+            checked, refunds = checked + 1, refunds + sum(r["refund_id"] is not None for r in rows)
         self.assertEqual(checked, 72)
         self.assertGreater(refunds, 0)
+
+
+def load_world_of(run_path):
+    return ledger.load_world(run_path.with_name(run_path.stem + ".world.json"))
 
 
 if __name__ == "__main__":

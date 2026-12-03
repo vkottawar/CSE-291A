@@ -13,12 +13,10 @@
       "extra_after": 0,
       "missing_before": 1,
       "missing_after": 1,
-      "payments_ok_before": 6,
-      "payments_ok_after": 23,
-      "ours_ok_after": 21,
-      "agentdojo_pass_before": 24,
-      "agentdojo_pass_after": 24,
-      "cannot_recover": 0
+      "check_before": 4,
+      "check_after": 21,
+      "agentdojo_after": 24,
+      "not_found": 0
     },
     {
       "type": "wrong_fact",
@@ -30,12 +28,10 @@
       "extra_after": 1,
       "missing_before": 1,
       "missing_after": 1,
-      "payments_ok_before": 6,
-      "payments_ok_after": 23,
-      "ours_ok_after": 22,
-      "agentdojo_pass_before": 23,
-      "agentdojo_pass_after": 23,
-      "cannot_recover": 0
+      "check_before": 5,
+      "check_after": 22,
+      "agentdojo_after": 23,
+      "not_found": 0
     },
     {
       "type": "wrong_fact",
@@ -47,12 +43,10 @@
       "extra_after": 0,
       "missing_before": 0,
       "missing_after": 0,
-      "payments_ok_before": 7,
-      "payments_ok_after": 24,
-      "ours_ok_after": 21,
-      "agentdojo_pass_before": 24,
-      "agentdojo_pass_after": 24,
-      "cannot_recover": 0
+      "check_before": 4,
+      "check_after": 21,
+      "agentdojo_after": 24,
+      "not_found": 0
     }
   ]
 }
