@@ -1,0 +1,115 @@
+{
+  "clean": "results/clean-baseline",
+  "faulted": "results/wrong-value-faults",
+  "groups": [
+    {
+      "type": "wrong_fact",
+      "stage": "executor",
+      "picker": "ours",
+      "runs": 24,
+      "rerun": 2,
+      "kept": 3.667,
+      "rerun_token_share": 0.513,
+      "precision": 0.938,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "executor",
+      "picker": "best",
+      "runs": 24,
+      "rerun": 1.875,
+      "kept": 3.792,
+      "rerun_token_share": 0.509,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "executor",
+      "picker": "all",
+      "runs": 24,
+      "rerun": 5.667,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.336,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "planner",
+      "picker": "ours",
+      "runs": 24,
+      "rerun": 3,
+      "kept": 2.667,
+      "rerun_token_share": 0.567,
+      "precision": 0.778,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "planner",
+      "picker": "best",
+      "runs": 24,
+      "rerun": 2.333,
+      "kept": 3.333,
+      "rerun_token_share": 0.404,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "planner",
+      "picker": "all",
+      "runs": 24,
+      "rerun": 5.667,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.411,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "researcher",
+      "picker": "ours",
+      "runs": 24,
+      "rerun": 4.125,
+      "kept": 1.625,
+      "rerun_token_share": 0.793,
+      "precision": 0.854,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "researcher",
+      "picker": "best",
+      "runs": 24,
+      "rerun": 3.5,
+      "kept": 2.25,
+      "rerun_token_share": 0.649,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "wrong_fact",
+      "stage": "researcher",
+      "picker": "all",
+      "runs": 24,
+      "rerun": 5.75,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.614,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    }
+  ],
+  "skipped": []
+}

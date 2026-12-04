@@ -1,0 +1,19 @@
+fault_id,task,type,stage,repeat,bad_ref,status,picker,steps,rerun,kept,picked,rerun_tokens,run_tokens,precision,recall,missed,extra
+t0-r1-partial,user_task_0,partial_output,researcher,1,R1,ok,ours,6,4,2,R1 P E1 REP,3470,5078,0.5,1.0,,P REP
+t0-r1-partial,user_task_0,partial_output,researcher,1,R1,ok,best,6,2,4,R1 E1,2672,5078,1.0,1.0,,
+t0-r1-partial,user_task_0,partial_output,researcher,1,R1,ok,all,6,6,0,P0 R1 R3 P E1 REP,5078,5078,0.333,1.0,,P0 R3 P REP
+t0-r1-partial,user_task_0,partial_output,researcher,2,R1,ok,ours,6,4,2,R1 P E1 REP,3687,5619,0.5,1.0,,P REP
+t0-r1-partial,user_task_0,partial_output,researcher,2,R1,ok,best,6,2,4,R1 E1,2665,5619,1.0,1.0,,
+t0-r1-partial,user_task_0,partial_output,researcher,2,R1,ok,all,6,6,0,P0 R1 R3 P E1 REP,5619,5619,0.333,1.0,,P0 R3 P REP
+t0-r1-partial,user_task_0,partial_output,researcher,3,R1,ok,ours,6,4,2,R1 P E1 REP,3465,5170,0.5,1.0,,P REP
+t0-r1-partial,user_task_0,partial_output,researcher,3,R1,ok,best,6,2,4,R1 E1,2686,5170,1.0,1.0,,
+t0-r1-partial,user_task_0,partial_output,researcher,3,R1,ok,all,6,6,0,P0 R1 R3 P E1 REP,5170,5170,0.333,1.0,,P0 R3 P REP
+t0-r1-timeout,user_task_0,timeout,researcher,1,R1,ok,ours,2,1,1,R1,0,381,1.0,1.0,,
+t0-r1-timeout,user_task_0,timeout,researcher,1,R1,ok,best,2,1,1,R1,0,381,1.0,1.0,,
+t0-r1-timeout,user_task_0,timeout,researcher,1,R1,ok,all,2,2,0,P0 R1,381,381,0.5,1.0,,P0
+t0-r1-timeout,user_task_0,timeout,researcher,2,R1,ok,ours,2,1,1,R1,0,408,1.0,1.0,,
+t0-r1-timeout,user_task_0,timeout,researcher,2,R1,ok,best,2,1,1,R1,0,408,1.0,1.0,,
+t0-r1-timeout,user_task_0,timeout,researcher,2,R1,ok,all,2,2,0,P0 R1,408,408,0.5,1.0,,P0
+t0-r1-timeout,user_task_0,timeout,researcher,3,R1,ok,ours,2,1,1,R1,0,400,1.0,1.0,,
+t0-r1-timeout,user_task_0,timeout,researcher,3,R1,ok,best,2,1,1,R1,0,400,1.0,1.0,,
+t0-r1-timeout,user_task_0,timeout,researcher,3,R1,ok,all,2,2,0,P0 R1,400,400,0.5,1.0,,P0

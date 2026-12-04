@@ -73,8 +73,8 @@ def load_trace(path) -> Trace:
 
 
 def run_files(folder) -> list[Path]:
-    skip = ("summary.json", "effects_summary.json")
-    return [p for p in sorted(Path(folder).glob("*.json")) if p.name not in skip and not p.name.endswith(".world.json")]
+    # summary.json, effects_summary.json, picks_summary.json, ... sit next to the runs
+    return [p for p in sorted(Path(folder).glob("*.json")) if not p.name.endswith(("summary.json", ".world.json"))]
 
 
 def load_clean(folder) -> dict[str, list[Trace]]:

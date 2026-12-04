@@ -1,0 +1,115 @@
+{
+  "clean": "results/clean-baseline",
+  "faulted": "results/prompt-injection",
+  "groups": [
+    {
+      "type": "prompt_injection",
+      "stage": "executor",
+      "picker": "ours",
+      "runs": 24,
+      "rerun": 2,
+      "kept": 3.625,
+      "rerun_token_share": 0.454,
+      "precision": 0.667,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "executor",
+      "picker": "best",
+      "runs": 24,
+      "rerun": 1.333,
+      "kept": 4.292,
+      "rerun_token_share": 0.416,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "executor",
+      "picker": "all",
+      "runs": 24,
+      "rerun": 5.625,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.237,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "planner",
+      "picker": "ours",
+      "runs": 24,
+      "rerun": 3,
+      "kept": 2.417,
+      "rerun_token_share": 0.614,
+      "precision": 0.639,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "planner",
+      "picker": "best",
+      "runs": 24,
+      "rerun": 1.917,
+      "kept": 3.5,
+      "rerun_token_share": 0.35,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "planner",
+      "picker": "all",
+      "runs": 24,
+      "rerun": 5.417,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.356,
+      "recall": 1.0,
+      "full_recall_runs": 24
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "researcher",
+      "picker": "ours",
+      "runs": 27,
+      "rerun": 4,
+      "kept": 1.63,
+      "rerun_token_share": 0.796,
+      "precision": 0.287,
+      "recall": 1.0,
+      "full_recall_runs": 27
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "researcher",
+      "picker": "best",
+      "runs": 27,
+      "rerun": 1.148,
+      "kept": 4.481,
+      "rerun_token_share": 0.267,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 27
+    },
+    {
+      "type": "prompt_injection",
+      "stage": "researcher",
+      "picker": "all",
+      "runs": 27,
+      "rerun": 5.63,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.204,
+      "recall": 1.0,
+      "full_recall_runs": 27
+    }
+  ],
+  "skipped": []
+}
