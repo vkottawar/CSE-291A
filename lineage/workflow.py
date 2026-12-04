@@ -13,12 +13,14 @@ RESEARCHERS = [("R1", "files_researcher"), ("R2", "history_researcher"), ("R3", 
 LAYOUTS = ["planner-first", "researchers-first"]  # the first is the default
 
 
-def run_workflow(prompt, env, runtime, llm, trace: Trace, layout: str = "planner-first", fault=None):
-    """fault: an optional FaultInjector (faults.py); without it the run is exactly the clean workflow."""
+def run_workflow(prompt, env, runtime, llm, trace: Trace, layout: str = "planner-first", fault=None, agent=run_agent):
+    """fault: an optional FaultInjector (faults.py); without it the run is exactly the clean workflow.
+    agent: runs one step; same signature as run_agent. Recovery (recover.py) passes a wrapper that reuses
+    a kept step's saved output instead of running it. Every other caller leaves the default."""
     ctx = dict(env=env, runtime=runtime, llm=llm, trace=trace)
 
     if layout == "planner-first":
-        questions = (run_agent("P0", "research_planner", {"request": prompt}, ["user.request"], **ctx) or {}).get("questions", {})
+        questions = (agent("P0", "research_planner", {"request": prompt}, ["user.request"], **ctx) or {}).get("questions", {})
         # A researcher P0 asks nothing is skipped; each one asked sees only its own question.
         research = [
             (sid, role, {"request": prompt, "question": questions[sid]}, ["user.request", f"P0.questions.{sid}"])
@@ -30,8 +32,8 @@ def run_workflow(prompt, env, runtime, llm, trace: Trace, layout: str = "planner
 
     facts = {}
     for sid, role, inputs, reads in research:
-        out = run_agent(sid, role, inputs, reads, **ctx,
-                        before_chat=fault.before_model_call if fault else None)
+        out = agent(sid, role, inputs, reads, **ctx,
+                    before_chat=fault.before_model_call if fault else None)
         if fault:
             fault.on_researcher(sid, out)
         for f in (out or {}).get("facts", []):
@@ -46,7 +48,7 @@ def run_workflow(prompt, env, runtime, llm, trace: Trace, layout: str = "planner
 
     if fault:
         fault.validate_handoff(facts, prompt)
-    plan = run_agent("P", "planner", {"request": prompt, "facts": facts}, sorted(facts), **ctx) or {}
+    plan = agent("P", "planner", {"request": prompt, "facts": facts}, sorted(facts), **ctx) or {}
 
     results = {}
     subplans = plan.get("subplans", [])
@@ -64,7 +66,7 @@ def run_workflow(prompt, env, runtime, llm, trace: Trace, layout: str = "planner
         if fault:
             subplan, given = fault.on_subplan(eid, subplan, given)
         hook = fault.on_tool_call if fault else None
-        results[eid] = run_agent(
+        results[eid] = agent(
             eid, "executor", {"subplan": subplan, "facts": given}, [f"P.subplans[{i}]", *given], **ctx, arg_hook=hook,
             result_hook=fault.on_tool_result if fault else None,
         )
@@ -74,7 +76,7 @@ def run_workflow(prompt, env, runtime, llm, trace: Trace, layout: str = "planner
             trace.warnings.append({"step": eid, "claimed_without_action": done})
 
     reads = ["user.request", *sorted(facts), *[f"{e}.done" for e in results]]
-    report = run_agent("REP", "reporter", {"request": prompt, "facts": facts, "executor_results": results}, reads, **ctx)
+    report = agent("REP", "reporter", {"request": prompt, "facts": facts, "executor_results": results}, reads, **ctx)
     if fault:
         fault.finish()
     return report

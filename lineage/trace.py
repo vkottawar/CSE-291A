@@ -31,6 +31,9 @@ class StepRecord:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     seconds: float = 0.0
+    # How the step got its result. "run": a normal run. Recovery (recover.py) sets one of these:
+    # "kept" (the saved result is used again), "rerun" (the step ran again), "new" (the original run did not have this step).
+    origin: str = "run"
 
 
 @dataclass
@@ -45,6 +48,8 @@ class Trace:
     error: str | None = None  # set when the run crashed (API error, bad tool args, ...); kept, not dropped
     seconds: float = 0.0
     started: float = field(default_factory=time.time)
+    # Only for a recovery run (recover.py): the step lists and the undo and ledger reports. Empty for other runs.
+    recovery: dict = field(default_factory=dict)
 
     def tokens(self) -> int:
         return sum(s.prompt_tokens + s.completion_tokens for s in self.steps)
