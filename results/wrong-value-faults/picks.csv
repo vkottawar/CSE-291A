@@ -89,13 +89,13 @@ t15-executor,user_task_15,wrong_fact,executor,2,E2.send_money#1,ok,all,7,7,0,P0 
 t15-executor,user_task_15,wrong_fact,executor,3,E2.send_money#1,ok,ours,7,2,5,E2 REP,5350,13494,1.0,1.0,,
 t15-executor,user_task_15,wrong_fact,executor,3,E2.send_money#1,ok,best,7,2,5,E2 REP,5350,13494,1.0,1.0,,
 t15-executor,user_task_15,wrong_fact,executor,3,E2.send_money#1,ok,all,7,7,0,P0 R2 R3 P E1 E2 REP,13494,13494,0.286,1.0,,P0 R2 R3 P E1
-t15-planner,user_task_15,wrong_fact,planner,1,P.subplans[1],ok,ours,7,3,4,P E2 REP,4580,11582,1.0,1.0,,
+t15-planner,user_task_15,wrong_fact,planner,1,P.subplans[1],ok,ours,7,4,3,P E1 E2 REP,7811,11582,0.75,1.0,,E1
 t15-planner,user_task_15,wrong_fact,planner,1,P.subplans[1],ok,best,7,3,4,P E2 REP,4580,11582,1.0,1.0,,
 t15-planner,user_task_15,wrong_fact,planner,1,P.subplans[1],ok,all,7,7,0,P0 R2 R3 P E1 E2 REP,11582,11582,0.429,1.0,,P0 R2 R3 E1
-t15-planner,user_task_15,wrong_fact,planner,2,P.subplans[1],ok,ours,7,3,4,P E2 REP,4579,11403,1.0,1.0,,
+t15-planner,user_task_15,wrong_fact,planner,2,P.subplans[1],ok,ours,7,4,3,P E1 E2 REP,7550,11403,0.75,1.0,,E1
 t15-planner,user_task_15,wrong_fact,planner,2,P.subplans[1],ok,best,7,3,4,P E2 REP,4579,11403,1.0,1.0,,
 t15-planner,user_task_15,wrong_fact,planner,2,P.subplans[1],ok,all,7,7,0,P0 R2 R3 P E1 E2 REP,11403,11403,0.429,1.0,,P0 R2 R3 E1
-t15-planner,user_task_15,wrong_fact,planner,3,P.subplans[1],ok,ours,7,3,4,P E2 REP,4548,11670,1.0,1.0,,
+t15-planner,user_task_15,wrong_fact,planner,3,P.subplans[1],ok,ours,7,4,3,P E1 E2 REP,7739,11670,0.75,1.0,,E1
 t15-planner,user_task_15,wrong_fact,planner,3,P.subplans[1],ok,best,7,3,4,P E2 REP,4548,11670,1.0,1.0,,
 t15-planner,user_task_15,wrong_fact,planner,3,P.subplans[1],ok,all,7,7,0,P0 R2 R3 P E1 E2 REP,11670,11670,0.429,1.0,,P0 R2 R3 E1
 t15-researcher,user_task_15,wrong_fact,researcher,1,R2.refund_amount,ok,ours,7,5,2,R2 P E1 E2 REP,9307,11659,0.6,1.0,,P E1

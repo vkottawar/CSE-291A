@@ -65,18 +65,19 @@ class TestOurPicker(unittest.TestCase):
         # R1.bill_amount: P, E1 and REP read it; P picked, so E1 and E2 (its sub-plans) too. R3 and P0 stay.
         self.assertEqual(pick(self.run, "R1.bill_amount"), {"R1", "P", "E1", "E2", "REP"})
 
-    def test_planner_subplan_reaches_one_executor(self):
-        # Only the bad field of P spreads: E2's sub-plan is untouched, so E2 is kept.
-        self.assertEqual(pick(self.run, "P.subplans[0]"), {"P", "E1", "REP"})
+    def test_planner_rerun_reaches_both_executors(self):
+        # P reruns as a new model call, so E2's sub-plan can change too: E2 reruns as well.
+        self.assertEqual(pick(self.run, "P.subplans[0]"), {"P", "E1", "E2", "REP"})
+
+    def test_rerun_maker_spreads_all_its_output(self):
+        # Nobody reads R1.bill_note, but R1 reruns, so its other facts can change: their readers rerun.
+        self.assertEqual(pick(self.run, "R1.bill_note"), {"R1", "P", "E1", "E2", "REP"})
 
     def test_executor_call_reaches_the_reporter(self):
         self.assertEqual(pick(self.run, "E1.send_money#1"), {"E1", "REP"})
 
     def test_whole_researcher(self):
         self.assertEqual(pick(self.run, "R3"), {"R3", "P", "E1", "E2", "REP"})
-
-    def test_unread_fact_reruns_only_its_maker(self):
-        self.assertEqual(pick(self.run, "R1.bill_note"), {"R1"})
 
     def test_world_dependencies(self):
         # E1 pays; E2 reads the balance from the world. Without world records E2 is kept, with them it reruns.

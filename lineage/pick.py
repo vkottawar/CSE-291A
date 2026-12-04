@@ -17,12 +17,11 @@ Bad result (the oracle). A fixed table, bad_ref(event), names what the fault mad
   executor (any type)          the changed tool call, e.g. "E1.send_money#1"
 
 The three pickers:
-  ours      the step that made the bad result, every step that read it, and every step that read the
-            output of a step already picked, through the recorded `reads`. The step that made the bad
-            result counts only through that field: it is rerun with the fault off, so its other fields
-            are assumed to come out the same. A step picked because it read something counts as wholly
-            changed. With world reads and writes (subtask 2, optional), a step that reads a world field
-            a picked step wrote is picked too.
+  ours      the step that made the bad result, every step that read it, and every step that read any
+            output of a step already picked, through the recorded `reads`. A rerun step is a new model
+            call, so all of its output counts as changed, the step that made the bad result included:
+            a planner fault on P.subplans[0] reruns P, so E2 reruns too. With world reads and writes
+            (subtask 2, optional), a step that reads a world field a picked step wrote is picked too.
   best      the step that made the bad result plus the steps the fault really changed, from the search
             in lineage/effects.py (used_in and changed_in: compared with every clean repeat), plus
             later executors whose successful calls match no clean repeat of that executor (this
@@ -91,8 +90,8 @@ def pick_ours(trace: Trace, ref: str, world: dict | None = None) -> set[str]:
     ids = [s.step_id for s in trace.steps]
     origin = producer(ref)
     picked = {origin} if origin in ids else set()
-    # Step that made the bad result: only the bad field spreads. Steps picked later: all of their output.
-    spreads = [ref]
+    # Every rerun step can come out different, so all of its output spreads, the bad result's maker included.
+    spreads = [ref, origin]
     world_reads = (world or {}).get("reads", {})
     world_writes = (world or {}).get("writes", {})
     tainted = set(world_writes.get(origin, ()))
