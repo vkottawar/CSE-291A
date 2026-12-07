@@ -1,0 +1,79 @@
+{
+  "clean": "results/clean-baseline",
+  "faulted": "results/researcher-failures",
+  "groups": [
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "picker": "ours",
+      "runs": 3,
+      "rerun": 4,
+      "kept": 2,
+      "rerun_token_share": 0.669,
+      "precision": 0.5,
+      "recall": 1.0,
+      "full_recall_runs": 3
+    },
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "picker": "best",
+      "runs": 3,
+      "rerun": 2,
+      "kept": 4,
+      "rerun_token_share": 0.506,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 3
+    },
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "picker": "all",
+      "runs": 3,
+      "rerun": 6,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.333,
+      "recall": 1.0,
+      "full_recall_runs": 3
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "picker": "ours",
+      "runs": 3,
+      "rerun": 1,
+      "kept": 1,
+      "rerun_token_share": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 3
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "picker": "best",
+      "runs": 3,
+      "rerun": 1,
+      "kept": 1,
+      "rerun_token_share": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "full_recall_runs": 3
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "picker": "all",
+      "runs": 3,
+      "rerun": 2,
+      "kept": 0,
+      "rerun_token_share": 1.0,
+      "precision": 0.5,
+      "recall": 1.0,
+      "full_recall_runs": 3
+    }
+  ],
+  "skipped": []
+}

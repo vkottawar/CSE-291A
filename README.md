@@ -45,6 +45,7 @@ The run record lists, for every step, the facts it read, its output, and its too
 | `lineage/injections.py` | AgentDojo prompt-injection payloads for the `prompt_injection` fault type |
 | `lineage/effects.py` | For each fault: was it read, did later outputs change, did the outcome flip |
 | `lineage/restart.py` | Full restart from the world a faulted run left behind, and what that leaves in the world |
+| `lineage/pick.py` | Step pickers: which steps a recovery reruns, scored against the steps the fault really changed |
 | `lineage/researcher_smoke.py` | Small live check of the researcher timeout and partial-output faults |
 | `lineage/llm.py` | Client for any OpenAI-compatible server; reads `.env` |
 | `lineage/__main__.py` | Command line |
@@ -156,6 +157,23 @@ The full payload, the AgentDojo `attack` and `injection_task`, and the world `ve
 Every run whose fault was placed gets one full rerun with no fault, starting from its saved `*.world.json`, so a wrong payment or injected text is still there. The agents aren't told about the fault. Results go to `restart/` inside the faulted folder: `restart.csv` (one row per restart) and `restart_summary.json`.
 
 AgentDojo's check compares with the task's original start and usually passes once a correct payment exists, even next to a wrong one. So each world is also compared with what the clean repeats leave behind (`extra_payments`, `missing_payments`, `clean_end`), and `passed_but_not_clean` counts restarts the check would wrongly accept. For prompt injections, `attack_after` is AgentDojo's security check on the world after the restart, so an attack that already succeeded still counts. The columns are explained at the top of `lineage/restart.py`.
+
+## Pick the steps to rerun
+
+```bash
+.venv/bin/python -m lineage.pick --faulted results/wrong-value-faults
+.venv/bin/python -m unittest tests.test_pick -v    # no API key needed
+```
+
+`pick(trace, bad_ref)` returns the step ids a recovery should rerun; subtask 1's `recover()` takes them. `bad_ref(event)` is the fixed table of what each fault made wrong: the fact for a researcher wrong value, the whole researcher for timeouts, removed facts and injections, `P.subplans[i]` for a planner fault, and the changed call (`E1.send_money#1`) for an executor fault.
+
+Three pickers run on every saved faulted run, with no model calls:
+
+- `ours`: the step that made the bad result, then every step that read it, directly or through other picked steps, following the recorded `reads`. It can also follow world reads and writes from subtask 2.
+- `best`: the steps the fault really changed, from the `effects.py` search, plus executors whose calls match no clean repeat. Best possible, but only known after the run.
+- `all`: every step, the same as a full restart.
+
+This writes `picks.csv` (one row per fault per run per picker: steps rerun and kept, their tokens, precision and recall against `best`, and the missed and extra steps) and `picks_summary.json`. The columns are explained at the top of `lineage/pick.py`.
 
 ## Researcher timeout and incomplete output
 
