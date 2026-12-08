@@ -46,6 +46,7 @@ The run record lists, for every step, the facts it read, its output, and its too
 | `lineage/effects.py` | For each fault: was it read, did later outputs change, did the outcome flip |
 | `lineage/restart.py` | Full restart from the world a faulted run left behind, and what that leaves in the world |
 | `lineage/pick.py` | Step pickers: which steps a recovery reruns, scored against the steps the fault really changed |
+| `lineage/undo.py` | Change log and undo: the world changes of each executor call, and how to put them back |
 | `lineage/researcher_smoke.py` | Small live check of the researcher timeout and partial-output faults |
 | `lineage/llm.py` | Client for any OpenAI-compatible server; reads `.env` |
 | `lineage/__main__.py` | Command line |
@@ -174,6 +175,18 @@ Three pickers run on every saved faulted run, with no model calls:
 - `all`: every step, the same as a full restart.
 
 This writes `picks.csv` (one row per fault per run per picker: steps rerun and kept, their tokens, precision and recall against `best`, and the missed and extra steps) and `picks_summary.json`. The columns are explained at the top of `lineage/pick.py`.
+
+## Change log and undo
+
+```bash
+.venv/bin/python -m unittest tests.test_undo -v    # no API key needed
+```
+
+`change_log(trace, start)` runs the successful executor tool calls of a run again on a copy of the start world, with the real AgentDojo tools, and gives one change for each value that a call changed (`step`, `tool`, `call_no`, `field`, `old`, `new`). Field paths use ids: `user_account.street`, `scheduled[id=7]`, `scheduled[id=7].amount`, `transactions[id=12]`. The replay gives the saved world for all 153 saved faulted runs.
+
+`undo(world, changes)` puts the changes back, newest first. It puts back a value only if the value is still the value that the step wrote; if not, the change goes to `cannot_undo` with the reason `changed since`, `missing` or `payment`. It does not undo payments: the ledger settles them. `recover.py` loads this module by itself.
+
+`world_fields(trace, changes)` gives the world fields that each step read and changed, in the form that `pick(trace, bad, world)` takes. A read counts only if an earlier step changed that field.
 
 ## Researcher timeout and incomplete output
 
