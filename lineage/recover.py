@@ -45,7 +45,7 @@ from .faults import FaultSpec
 from .injections import build
 from .restart import attack_after, clean_world, closest, load_world, state
 from .runner import BENCHMARK_VERSION
-from .trace import Trace
+from .trace import CHECKER_FLAGGED, Trace
 from .workflow import run_workflow
 
 
@@ -80,7 +80,7 @@ def load_run(path) -> Loaded:
 
     trace = load_trace(path)
     event = fault_event(trace)
-    if trace.error and not injected_timeout(trace, event):
+    if trace.error and not injected_timeout(trace, event) and CHECKER_FLAGGED not in trace.error:
         raise NotRecoverable(f"{path.name}: the run stopped, and the fault did not cause it: {trace.error}")
 
     suite = get_suite(BENCHMARK_VERSION, "banking")

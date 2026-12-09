@@ -241,3 +241,49 @@ directory. Usage reporting may lag; its observed $0.02 stop guard is not a hard
 provider billing limit. The helper uses the school-specific `/key/info` endpoint.
 If a post-run usage query fails, it preserves the completed trace/manifest and
 stops before attempting any additional case.
+
+## Per-step checking
+
+Phase 2, subtask 5. The detection baseline: a checker model examines the output of each step
+before the next step starts (the "detect" phase of the agent-security cycle, placed at the step
+boundary of the agent stack). It uses no lineage, so it cannot trace a flagged step back to the
+earlier result that caused it; the end-to-end argument says why per-step checks cannot validate
+the final world. A flag stops the run (`CheckerFlagged` in `trace.error`, verdicts in
+`trace.checks`); recovery can continue from the flagged step, like an injected timeout.
+
+```bash
+.venv/bin/python -m lineage.verify --faulted results/wrong-value-faults   # detection on every fault
+.venv/bin/python -m lineage.verify --clean results/clean-baseline         # false alarms; cost on clean runs too
+.venv/bin/python -m lineage.verify --task user_task_0                     # one clean run
+.venv/bin/python -m unittest tests.test_verify -v                         # no API key needed
+```
+
+Writes `verify.csv` and `verify_summary.json`: detection rate per fault type and stage, false
+alarms on clean runs, the checker's tokens (kept separate from the agent's), and which step was
+flagged. `--checker model` (default) uses the checker model; `--checker-model` overrides it;
+`--checker fake-pass|fake-flag|fake-flag:STEPS` is for offline tests.
+
+## Experiment runner
+
+Phase 2, subtask 5. Runs every method on every fault, all from the same faulted snapshot (the
+fork/checkpoint idea of TClone and AgentENV: only the recovery differs). Reports the OSWorld-Human
+triad together: accuracy (success), cost (tokens), latency (seconds). CIs bootstrap over tasks
+(the plan's RIGOR section); failed runs and timeouts stay in the data. The same token limit and
+time limit apply to every method; a run over a limit counts as a failure (`BudgetExceeded`).
+
+Methods: `full_restart` (recover all steps), `checker` (per-step checking; on a flag the remedy is
+a full restart by default, or rewind to the flagged step with `--checker-remedy from-flag`; on a
+miss no recovery runs and the faulted outcome stands), `ours` (pick + recover, with world reads),
+`best` (pick_best + recover), and `replay_no_undo` (ours with `undo=False`).
+
+```bash
+.venv/bin/python -m lineage.experiment --faulted results/wrong-value-faults
+.venv/bin/python -m lineage.experiment --faulted <dir> --methods ours,replay_no_undo --ids t0-executor
+.venv/bin/python -m lineage.experiment --faulted <dir> --table   # rebuild CSV and summary; no model calls
+```
+
+Writes to `results/experiment-<faulted folder>`: one folder per method with run records, one
+`.row.json` per run, `experiment.csv`, and `experiment_summary.json`. Runs with a saved row are
+skipped, so the runner is resumable without spending credit twice. `--token-limit` and
+`--time-limit` set the budgets; the plan derives the token limit from the most expensive baseline's
+dev-run cost.

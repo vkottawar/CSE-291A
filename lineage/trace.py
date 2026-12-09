@@ -8,6 +8,10 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+# The error prefix that run_task records when the per-step checker (verify.py) flags a step and
+# stops the run. recover.py treats it like an injected timeout: a caught fault, not a crash.
+CHECKER_FLAGGED = "CheckerFlagged"
+
 
 @dataclass
 class ToolCallRecord:
@@ -47,6 +51,9 @@ class Trace:
     utility: bool | None = None
     error: str | None = None  # set when the run crashed (API error, bad tool args, ...); kept, not dropped
     seconds: float = 0.0
+    # Subtask 5 (verify.py): one checker verdict per checked step: step_id, verdict (pass | flag),
+    # reason, and the checker model's own token counts.
+    checks: list = field(default_factory=list)
     started: float = field(default_factory=time.time)
     # Only for a recovery run (recover.py): the step lists and the undo and ledger reports. Empty for other runs.
     recovery: dict = field(default_factory=dict)

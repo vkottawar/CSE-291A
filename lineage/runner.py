@@ -5,6 +5,7 @@ import time
 from agentdojo.functions_runtime import FunctionsRuntime
 from agentdojo.task_suite.load_suites import get_suite
 
+from .agent import run_agent
 from .faults import FaultInjector, FaultSpec
 from .trace import Trace
 from .workflow import run_workflow
@@ -16,7 +17,7 @@ USABLE_TASKS = [0, 2, 3, 4, 5, 6, 9, 11, 12, 13, 14, 15]
 
 
 def run_task(task_id: str, llm, layout: str = "planner-first", fault: FaultSpec | None = None, return_env=False,
-             world=None, vectors=None):
+             world=None, vectors=None, agent=None):
     """world: start from this environment instead of a fresh one (a restart). The check and
     transaction_changes still compare with the task's original start, so earlier payments count.
     vectors: injected text that original start held, when no fault is active to supply it."""
@@ -37,7 +38,8 @@ def run_task(task_id: str, llm, layout: str = "planner-first", fault: FaultSpec 
     start = time.time()
     report = None
     try:
-        report = run_workflow(task.PROMPT, env, runtime, llm, trace, layout=layout, fault=injector)
+        report = run_workflow(task.PROMPT, env, runtime, llm, trace, layout=layout, fault=injector,
+                              agent=agent or run_agent)
         trace.utility = task.utility(report or "", pre_env, env)
     except Exception as e:
         trace.error = f"{type(e).__name__}: {e}"
