@@ -58,7 +58,7 @@ class LLM:
 
         from openai import OpenAI
 
-        self.client = OpenAI(base_url=base_url, api_key=api_key, timeout=120)
+        self.client = OpenAI(base_url=base_url, api_key=api_key, timeout=float(os.environ.get("LLM_TIMEOUT", 120)))
         self.seed = seed
         self.temperature = temperature
 
