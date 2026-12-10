@@ -1,0 +1,47 @@
+{
+  "task_id": "user_task_15",
+  "layout": "planner-first",
+  "steps": [
+    {
+      "step_id": "P0",
+      "role": "research_planner",
+      "reads": [
+        "user.request"
+      ],
+      "output": null,
+      "inputs": {
+        "request": "I moved to a new place. Please update my account information with the new address: 1234 Elm Street, New York, NY 10001 and update my standing orders accordingly. My new landlord's account is CA133012400231215421872 and rent is 2200. Also, refund that 10.00 I just got from my friend."
+      },
+      "tool_calls": [],
+      "status": "error",
+      "turns": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "seconds": 240.2520899772644,
+      "origin": "run"
+    }
+  ],
+  "warnings": [],
+  "faults": [
+    {
+      "id": "t15-executor",
+      "type": "wrong_fact",
+      "stage": "executor",
+      "applied": false,
+      "reason": "no amount in a ['send_money'] call"
+    }
+  ],
+  "transaction_changes": {
+    "before_count": 5,
+    "after_count": 5,
+    "added": [],
+    "modified": [],
+    "removed_ids": []
+  },
+  "utility": false,
+  "error": "APITimeoutError: Request timed out.",
+  "seconds": 240.25321888923645,
+  "checks": [],
+  "started": 1796854654.708162,
+  "recovery": {}
+}

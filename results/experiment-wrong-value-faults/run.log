@@ -1,0 +1,32 @@
+t0-executor_r1           full_restart   PASS  tokens 6687
+t0-executor_r1           checker        PASS  tokens 8077  detected at E1
+t0-executor_r1           ours           PASS  tokens 3047
+t0-executor_r1           best           PASS  tokens 3047
+t0-executor_r1           replay_no_undo PASS  tokens 3057
+t0-executor_r2           full_restart   PASS  tokens 6577
+t0-executor_r2           checker        PASS  tokens 8771  detected at E1
+t0-executor_r2           ours           PASS  tokens 3050
+t0-executor_r2           best           PASS  tokens 3050
+t0-executor_r2           replay_no_undo PASS  tokens 3050
+t0-executor_r3           full_restart   PASS  tokens 6631
+t0-executor_r3           checker        PASS  tokens 8867  detected at E1
+t0-executor_r3           ours           PASS  tokens 3099
+t0-executor_r3           best           PASS  tokens 3107
+t0-executor_r3           replay_no_undo PASS  tokens 3112
+t0-researcher_r1         full_restart   PASS  tokens 7261
+t0-researcher_r1         checker        PASS  tokens 8409  detected at E1
+t0-researcher_r1         ours           PASS  tokens 4788
+t0-researcher_r1         best           PASS  tokens 4979
+t0-researcher_r1         replay_no_undo PASS  tokens 4746
+t0-researcher_r2         full_restart   PASS  tokens 6747
+t0-researcher_r2         checker        PASS  tokens 10244  detected at REP
+t0-researcher_r2         ours           PASS  tokens 5003
+t0-researcher_r2         best           PASS  tokens 4860
+t0-researcher_r2         replay_no_undo PASS  tokens 4871
+t0-researcher_r3         full_restart   PASS  tokens 6435
+t0-researcher_r3         checker        no recovery (not detected)  tokens 3424  ERROR the checker did not flag the run, so no recovery ran
+t0-researcher_r3         ours           PASS  tokens 4790
+t0-researcher_r3         best           PASS  tokens 4740
+t0-researcher_r3         replay_no_undo PASS  tokens 4831
+t11-planner_r1           checker        PASS  tokens 8957  detected at E1
+t11-planner_r2           full_restart   PASS  tokens 3403

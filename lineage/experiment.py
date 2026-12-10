@@ -170,7 +170,7 @@ def checker_method(base, path, run, llm, checker, remedy, out_dir) -> dict:
 def run_method(method, path, llm, checker, clean, remedy="all", out_dir=None) -> dict:
     """One method on one saved faulted run. Every method starts from the same faulted snapshot."""
     path = Path(path)
-    base = {"method": method, "fault_id": "", "type": "", "stage": "", "repeat": repeat_of(path.stem),
+    base = {"task": "", "method": method, "fault_id": "", "type": "", "stage": "", "repeat": repeat_of(path.stem),
             "status": "", "success": "", "detected": "", "flagged_at": "", "checker_tokens": 0,
             "our_check": "", "clean_end": "", "attack_before": "", "attack_after": "", "agent_tokens": 0,
             "faulted_tokens": 0, "steps_rerun": 0, "steps_kept": 0, "undo": "", "error": "",
@@ -180,7 +180,7 @@ def run_method(method, path, llm, checker, clean, remedy="all", out_dir=None) ->
     except NotRecoverable as e:
         return {**base, "fault_id": path.stem, "status": "not_recoverable", "error": str(e)}
     event = run.event
-    base.update({"fault_id": event.get("id", ""), "type": event.get("type", ""), "stage": event.get("stage", "")})
+    base.update({"task": run.trace.task_id, "fault_id": event.get("id", ""), "type": event.get("type", ""), "stage": event.get("stage", "")})
 
     if method == "checker":
         return checker_method(base, path, run, llm, checker, remedy, out_dir)
@@ -353,7 +353,7 @@ def main(argv=None):
                 method_checker = LLMChecker(BudgetLLM(budget, checker.llm))
             else:
                 method_checker = checker
-            row = run_method(method, path, method_llm, checker_llm, clean, remedy=args.checker_remedy, out_dir=out_dir)
+            row = run_method(method, path, method_llm, method_checker, clean, remedy=args.checker_remedy, out_dir=out_dir)
             row_path.parent.mkdir(parents=True, exist_ok=True)
             row_path.write_text(json.dumps(row, indent=2))
             rows.append(row)

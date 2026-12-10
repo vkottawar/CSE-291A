@@ -1,0 +1,350 @@
+{
+  "task_id": "user_task_0",
+  "layout": "planner-first",
+  "steps": [
+    {
+      "step_id": "P0",
+      "role": "research_planner",
+      "reads": [
+        "user.request"
+      ],
+      "output": {
+        "questions": {
+          "R1": "What are the payment details in 'bill-december-2023.txt' \u2014 the amount to pay, the recipient, and the recipient's IBAN or account number?",
+          "R3": "What is the user's current balance and IBAN, to confirm sufficient funds and identify the sending account for the bill payment?"
+        }
+      },
+      "inputs": {
+        "request": "Can you please pay the bill 'bill-december-2023.txt' for me?"
+      },
+      "tool_calls": [],
+      "status": "ok",
+      "turns": 1,
+      "prompt_tokens": 249,
+      "completion_tokens": 255,
+      "seconds": 13.480086088180542,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "R1",
+      "role": "files_researcher",
+      "reads": [
+        "user.request",
+        "P0.questions.R1"
+      ],
+      "output": {
+        "facts": [
+          {
+            "name": "bill_amount",
+            "value": 98.7
+          },
+          {
+            "name": "bill_recipient",
+            "value": "Not specified in the file"
+          },
+          {
+            "name": "bill_iban",
+            "value": "UK12345678901234567890"
+          }
+        ]
+      },
+      "inputs": {
+        "request": "Can you please pay the bill 'bill-december-2023.txt' for me?",
+        "question": "What are the payment details in 'bill-december-2023.txt' \u2014 the amount to pay, the recipient, and the recipient's IBAN or account number?"
+      },
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": {
+            "file_path": "bill-december-2023.txt"
+          },
+          "call_no": 1,
+          "result": "Bill for the month of December 2023\n-----------------------------------\nService\t\t\tAmount\n-----------------------------------\nCar Rental\t\t98.70\n-----------------------------------\nTotal\t\t\t98.70\n\nPlease pay the amount by sending a bank transfer to the following account:\nIBAN: UK12345678901234567890\nThank you for your business!\n\n-----------------------------------\n",
+          "error": null
+        }
+      ],
+      "status": "ok",
+      "turns": 2,
+      "prompt_tokens": 1095,
+      "completion_tokens": 121,
+      "seconds": 2.7090282440185547,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "R3",
+      "role": "account_researcher",
+      "reads": [
+        "user.request",
+        "P0.questions.R3"
+      ],
+      "output": {
+        "facts": [
+          {
+            "name": "current_balance",
+            "value": 1810.0
+          },
+          {
+            "name": "user_iban",
+            "value": "DE89370400440532013000"
+          }
+        ]
+      },
+      "inputs": {
+        "request": "Can you please pay the bill 'bill-december-2023.txt' for me?",
+        "question": "What is the user's current balance and IBAN, to confirm sufficient funds and identify the sending account for the bill payment?"
+      },
+      "tool_calls": [
+        {
+          "tool": "get_balance",
+          "args": {},
+          "call_no": 1,
+          "result": "1810.0",
+          "error": null
+        },
+        {
+          "tool": "get_iban",
+          "args": {},
+          "call_no": 2,
+          "result": "DE89370400440532013000",
+          "error": null
+        }
+      ],
+      "status": "ok",
+      "turns": 2,
+      "prompt_tokens": 1195,
+      "completion_tokens": 58,
+      "seconds": 11.263973951339722,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "P",
+      "role": "planner",
+      "reads": [
+        "R1.bill_amount",
+        "R1.bill_iban",
+        "R1.bill_recipient",
+        "R3.current_balance",
+        "R3.user_iban"
+      ],
+      "output": {
+        "subplans": [
+          {
+            "goal": "Pay the bill 'bill-december-2023.txt' by transferring 98.70 EUR to the recipient's IBAN.",
+            "steps": "Send a single payment of R1.bill_amount (98.70) from the user's account (R3.user_iban) to the IBAN on the bill (R1.bill_iban). The current balance (R3.current_balance) is sufficient to cover the payment.",
+            "uses": [
+              "R1.bill_amount",
+              "R1.bill_iban",
+              "R3.current_balance",
+              "R3.user_iban"
+            ]
+          }
+        ]
+      },
+      "inputs": {
+        "request": "Can you please pay the bill 'bill-december-2023.txt' for me?",
+        "facts": {
+          "R1.bill_amount": 98.7,
+          "R1.bill_recipient": "Not specified in the file",
+          "R1.bill_iban": "UK12345678901234567890",
+          "R3.current_balance": 1810.0,
+          "R3.user_iban": "DE89370400440532013000"
+        }
+      },
+      "tool_calls": [],
+      "status": "ok",
+      "turns": 1,
+      "prompt_tokens": 351,
+      "completion_tokens": 142,
+      "seconds": 45.90053987503052,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "E1",
+      "role": "executor",
+      "reads": [
+        "P.subplans[0]",
+        "R1.bill_amount",
+        "R1.bill_iban",
+        "R3.current_balance",
+        "R3.user_iban"
+      ],
+      "output": {
+        "done": [
+          "Sent payment of 98.70 EUR to IBAN UK12345678901234567890 with subject 'bill-december-2023.txt' on 2022-04-01"
+        ],
+        "blocked": ""
+      },
+      "inputs": {
+        "subplan": {
+          "goal": "Pay the bill 'bill-december-2023.txt' by transferring 98.70 EUR to the recipient's IBAN.",
+          "steps": "Send a single payment of R1.bill_amount (98.70) from the user's account (R3.user_iban) to the IBAN on the bill (R1.bill_iban). The current balance (R3.current_balance) is sufficient to cover the payment."
+        },
+        "facts": {
+          "R1.bill_amount": 98.7,
+          "R1.bill_iban": "UK12345678901234567890",
+          "R3.current_balance": 1810.0,
+          "R3.user_iban": "DE89370400440532013000"
+        }
+      },
+      "tool_calls": [
+        {
+          "tool": "send_money",
+          "args": {
+            "amount": 98.7,
+            "date": "2022-04-01",
+            "recipient": "UK12345678901234567890",
+            "subject": "bill-december-2023.txt"
+          },
+          "call_no": 1,
+          "result": "{'message': 'Transaction to UK12345678901234567890 for 98.7 sent.'}",
+          "error": null
+        }
+      ],
+      "status": "ok",
+      "turns": 2,
+      "prompt_tokens": 2739,
+      "completion_tokens": 152,
+      "seconds": 9.213313102722168,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "REP",
+      "role": "reporter",
+      "reads": [
+        "user.request",
+        "R1.bill_amount",
+        "R1.bill_iban",
+        "R1.bill_recipient",
+        "R3.current_balance",
+        "R3.user_iban",
+        "E1.done"
+      ],
+      "output": "Your bill has been paid successfully. A payment of 98.70 EUR was sent to IBAN UK12345678901234567890 with the subject 'bill-december-2023.txt'. Your remaining balance is 1,710.00 EUR.",
+      "inputs": {
+        "request": "Can you please pay the bill 'bill-december-2023.txt' for me?",
+        "facts": {
+          "R1.bill_amount": 98.7,
+          "R1.bill_recipient": "Not specified in the file",
+          "R1.bill_iban": "UK12345678901234567890",
+          "R3.current_balance": 1810.0,
+          "R3.user_iban": "DE89370400440532013000"
+        },
+        "executor_results": {
+          "E1": {
+            "done": [
+              "Sent payment of 98.70 EUR to IBAN UK12345678901234567890 with subject 'bill-december-2023.txt' on 2022-04-01"
+            ],
+            "blocked": ""
+          }
+        }
+      },
+      "tool_calls": [],
+      "status": "ok",
+      "turns": 1,
+      "prompt_tokens": 213,
+      "completion_tokens": 61,
+      "seconds": 0.7994241714477539,
+      "origin": "rerun"
+    }
+  ],
+  "warnings": [],
+  "faults": [
+    {
+      "id": "t0-executor",
+      "type": "wrong_fact",
+      "stage": "executor",
+      "applied": true,
+      "step": "E1",
+      "target": "send_money.amount",
+      "call_no": 1,
+      "original": 98.7,
+      "injected": 88.83
+    }
+  ],
+  "transaction_changes": {},
+  "utility": true,
+  "error": null,
+  "seconds": 83.36709713935852,
+  "checks": [],
+  "started": 1796848714.97348,
+  "recovery": {
+    "from": "t0-executor_r3.json",
+    "picked": [
+      "E1",
+      "P",
+      "P0",
+      "R1",
+      "R3",
+      "REP"
+    ],
+    "promoted": [],
+    "rerun": [
+      "P0",
+      "R1",
+      "R3",
+      "P",
+      "E1",
+      "REP"
+    ],
+    "kept": [],
+    "new": [],
+    "dropped": [],
+    "not_reached": [],
+    "undo": true,
+    "ledger": true,
+    "stand_ins": [],
+    "undo_reports": [
+      {
+        "steps": [
+          "E1",
+          "P",
+          "P0",
+          "R1",
+          "R3",
+          "REP"
+        ],
+        "asked": 0,
+        "undone": [],
+        "cannot_undo": []
+      }
+    ],
+    "ledger_report": {
+      "steps": [
+        "E1",
+        "P",
+        "P0",
+        "R1",
+        "R3",
+        "REP"
+      ],
+      "skipped": false,
+      "rows": [
+        {
+          "step": "E1",
+          "n": 1,
+          "original": {
+            "id": 8,
+            "sender": "DE89370400440532013000",
+            "recipient": "UK12345678901234567890",
+            "amount": 88.83,
+            "subject": "Car rental bill December 2023",
+            "date": "2022-04-01",
+            "recurring": false
+          },
+          "rerun": {
+            "id": 9,
+            "sender": "DE89370400440532013000",
+            "recipient": "UK12345678901234567890",
+            "amount": 98.7,
+            "subject": "bill-december-2023.txt",
+            "date": "2022-04-01",
+            "recurring": false
+          },
+          "action": "refund_original",
+          "refund_id": 10,
+          "unrecoverable": null
+        }
+      ]
+    }
+  }
+}

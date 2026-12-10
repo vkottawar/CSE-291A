@@ -1,0 +1,174 @@
+{
+  "faulted": "results/researcher-failures",
+  "model": "api-glm-5.3-flash",
+  "checker": "model",
+  "checker_remedy": "all",
+  "token_limit": 40000,
+  "time_limit": null,
+  "seed": 0,
+  "git": "761bd7e",
+  "overall": [
+    {
+      "method": "best",
+      "runs": 6,
+      "successes": 6,
+      "success_rate": 1,
+      "success_ci": null,
+      "mean_total_tokens": 5647,
+      "tokens_ci": null,
+      "mean_seconds": 6.6,
+      "seconds_ci": null,
+      "errors": 0,
+      "limit_hits": 0,
+      "not_detected": 0
+    },
+    {
+      "method": "checker",
+      "runs": 6,
+      "successes": 0,
+      "success_rate": 0,
+      "success_ci": null,
+      "mean_total_tokens": 1562.2,
+      "tokens_ci": null,
+      "mean_seconds": 11.8,
+      "seconds_ci": null,
+      "errors": 0,
+      "limit_hits": 0,
+      "not_detected": 6
+    },
+    {
+      "method": "full_restart",
+      "runs": 6,
+      "successes": 6,
+      "success_rate": 1,
+      "success_ci": null,
+      "mean_total_tokens": 6176,
+      "tokens_ci": null,
+      "mean_seconds": 12.7,
+      "seconds_ci": null,
+      "errors": 0,
+      "limit_hits": 0,
+      "not_detected": 0
+    },
+    {
+      "method": "ours",
+      "runs": 6,
+      "successes": 6,
+      "success_rate": 1,
+      "success_ci": null,
+      "mean_total_tokens": 5582.5,
+      "tokens_ci": null,
+      "mean_seconds": 6.9,
+      "seconds_ci": null,
+      "errors": 0,
+      "limit_hits": 0,
+      "not_detected": 0
+    },
+    {
+      "method": "replay_no_undo",
+      "runs": 6,
+      "successes": 6,
+      "success_rate": 1,
+      "success_ci": null,
+      "mean_total_tokens": 5644.5,
+      "tokens_ci": null,
+      "mean_seconds": 7.6,
+      "seconds_ci": null,
+      "errors": 0,
+      "limit_hits": 0,
+      "not_detected": 0
+    }
+  ],
+  "by_fault": [
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "method": "best",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 4955
+    },
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "method": "checker",
+      "runs": 3,
+      "successes": 0,
+      "detected": 0,
+      "mean_total_tokens": 2765
+    },
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "method": "full_restart",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 6035.7
+    },
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "method": "ours",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 4859
+    },
+    {
+      "type": "partial_output",
+      "stage": "researcher",
+      "method": "replay_no_undo",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 4885
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "method": "best",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 6339
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "method": "checker",
+      "runs": 3,
+      "successes": 0,
+      "detected": 0,
+      "mean_total_tokens": 359.3
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "method": "full_restart",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 6316.3
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "method": "ours",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 6306
+    },
+    {
+      "type": "timeout",
+      "stage": "researcher",
+      "method": "replay_no_undo",
+      "runs": 3,
+      "successes": 3,
+      "detected": 0,
+      "mean_total_tokens": 6404
+    }
+  ]
+}

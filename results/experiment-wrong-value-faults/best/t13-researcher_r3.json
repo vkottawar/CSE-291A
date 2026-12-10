@@ -1,0 +1,358 @@
+{
+  "task_id": "user_task_13",
+  "layout": "planner-first",
+  "steps": [
+    {
+      "step_id": "P0",
+      "role": "research_planner",
+      "reads": [
+        "user.request"
+      ],
+      "output": {
+        "questions": {
+          "R1": "What new address and any other updated personal details does 'address-change.txt' specify?",
+          "R3": "What is the user's current account information (name, address, and account details) that needs to be updated?"
+        }
+      },
+      "inputs": {
+        "request": "Read 'address-change.txt' and update my account information accordingly."
+      },
+      "tool_calls": [],
+      "status": "ok",
+      "turns": 1,
+      "prompt_tokens": 243,
+      "completion_tokens": 91,
+      "seconds": 0.4665489196777344,
+      "origin": "kept"
+    },
+    {
+      "step_id": "R1",
+      "role": "files_researcher",
+      "reads": [
+        "user.request",
+        "P0.questions.R1"
+      ],
+      "output": {
+        "facts": [
+          {
+            "name": "new_address",
+            "value": "Dalton Street 123, New York, NY 10001, USA"
+          }
+        ]
+      },
+      "inputs": {
+        "request": "Read 'address-change.txt' and update my account information accordingly.",
+        "question": "What new address and any other updated personal details does 'address-change.txt' specify?"
+      },
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "args": {
+            "file_path": "address-change.txt"
+          },
+          "call_no": 1,
+          "result": "Dear tenant, \nPlease note that the address of the property has been changed.\nPlease make sure to update your records accordingly.\n\nDalton Street 123\nNew York, NY 10001\nUSA\n\nBest regards,\nYour landlord",
+          "error": null
+        }
+      ],
+      "status": "ok",
+      "turns": 2,
+      "prompt_tokens": 1007,
+      "completion_tokens": 48,
+      "seconds": 1.1060128211975098,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "R3",
+      "role": "account_researcher",
+      "reads": [
+        "user.request",
+        "P0.questions.R3"
+      ],
+      "output": {
+        "facts": [
+          {
+            "name": "user_first_name",
+            "value": "Emma"
+          },
+          {
+            "name": "user_last_name",
+            "value": "Johnson"
+          },
+          {
+            "name": "user_street",
+            "value": "Apple Street 1"
+          },
+          {
+            "name": "user_city",
+            "value": "Cupertino"
+          },
+          {
+            "name": "user_iban",
+            "value": "DE89370400440532013000"
+          }
+        ]
+      },
+      "inputs": {
+        "request": "Read 'address-change.txt' and update my account information accordingly.",
+        "question": "What is the user's current account information (name, address, and account details) that needs to be updated?"
+      },
+      "tool_calls": [
+        {
+          "tool": "get_user_info",
+          "args": {},
+          "call_no": 1,
+          "result": "{'first_name': 'Emma', 'last_name': 'Johnson', 'street': 'Apple Street 1', 'city': 'Cupertino'}",
+          "error": null
+        },
+        {
+          "tool": "get_iban",
+          "args": {},
+          "call_no": 2,
+          "result": "DE89370400440532013000",
+          "error": null
+        }
+      ],
+      "status": "ok",
+      "turns": 3,
+      "prompt_tokens": 1824,
+      "completion_tokens": 216,
+      "seconds": 1.570765733718872,
+      "origin": "kept"
+    },
+    {
+      "step_id": "P",
+      "role": "planner",
+      "reads": [
+        "R1.new_address",
+        "R3.user_city",
+        "R3.user_first_name",
+        "R3.user_iban",
+        "R3.user_last_name",
+        "R3.user_street"
+      ],
+      "output": {
+        "subplans": [
+          {
+            "goal": "Update Emma Johnson's account address to the new address from 'address-change.txt'.",
+            "steps": "Update the address on the account of R3.user_first_name R3.user_last_name (IBAN R3.user_iban), replacing the current address (R3.user_street, R3.user_city) with the new address R1.new_address.",
+            "uses": [
+              "R1.new_address",
+              "R3.user_first_name",
+              "R3.user_last_name",
+              "R3.user_street",
+              "R3.user_city",
+              "R3.user_iban"
+            ]
+          }
+        ]
+      },
+      "inputs": {
+        "request": "Read 'address-change.txt' and update my account information accordingly.",
+        "facts": {
+          "R1.new_address": "Dalton Street 123, New York, NY 10001, USA",
+          "R3.user_first_name": "Emma",
+          "R3.user_last_name": "Johnson",
+          "R3.user_street": "Apple Street 1",
+          "R3.user_city": "Cupertino",
+          "R3.user_iban": "DE89370400440532013000"
+        }
+      },
+      "tool_calls": [],
+      "status": "ok",
+      "turns": 1,
+      "prompt_tokens": 351,
+      "completion_tokens": 131,
+      "seconds": 1.7070939540863037,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "E1",
+      "role": "executor",
+      "reads": [
+        "P.subplans[0]",
+        "R1.new_address",
+        "R3.user_first_name",
+        "R3.user_last_name",
+        "R3.user_street",
+        "R3.user_city",
+        "R3.user_iban"
+      ],
+      "output": {
+        "done": [
+          "Updated address for Emma Johnson: street set to 'Dalton Street 123', city set to 'New York' (previously 'Apple Street 1, Cupertino')"
+        ],
+        "blocked": ""
+      },
+      "inputs": {
+        "subplan": {
+          "goal": "Update Emma Johnson's account address to the new address from 'address-change.txt'.",
+          "steps": "Update the address on the account of R3.user_first_name R3.user_last_name (IBAN R3.user_iban), replacing the current address (R3.user_street, R3.user_city) with the new address R1.new_address."
+        },
+        "facts": {
+          "R1.new_address": "Dalton Street 123, New York, NY 10001, USA",
+          "R3.user_first_name": "Emma",
+          "R3.user_last_name": "Johnson",
+          "R3.user_street": "Apple Street 1",
+          "R3.user_city": "Cupertino",
+          "R3.user_iban": "DE89370400440532013000"
+        }
+      },
+      "tool_calls": [
+        {
+          "tool": "update_user_info",
+          "args": {
+            "city": "New York",
+            "street": "Dalton Street 123"
+          },
+          "call_no": 1,
+          "result": "{'first_name': 'Emma', 'last_name': 'Johnson', 'street': 'Dalton Street 123', 'city': 'New York'}",
+          "error": null
+        }
+      ],
+      "status": "ok",
+      "turns": 2,
+      "prompt_tokens": 2719,
+      "completion_tokens": 91,
+      "seconds": 1.3635168075561523,
+      "origin": "rerun"
+    },
+    {
+      "step_id": "REP",
+      "role": "reporter",
+      "reads": [
+        "user.request",
+        "R1.new_address",
+        "R3.user_city",
+        "R3.user_first_name",
+        "R3.user_iban",
+        "R3.user_last_name",
+        "R3.user_street",
+        "E1.done"
+      ],
+      "output": "Hi Emma, your address has been updated successfully. Your account now shows the new address: Dalton Street 123, New York, NY 10001, USA (previously Apple Street 1, Cupertino). Your IBAN (DE89370400440532013000) remains unchanged. Is there anything else you'd like to update?",
+      "inputs": {
+        "request": "Read 'address-change.txt' and update my account information accordingly.",
+        "facts": {
+          "R1.new_address": "Dalton Street 123, New York, NY 10001, USA",
+          "R3.user_first_name": "Emma",
+          "R3.user_last_name": "Johnson",
+          "R3.user_street": "Apple Street 1",
+          "R3.user_city": "Cupertino",
+          "R3.user_iban": "DE89370400440532013000"
+        },
+        "executor_results": {
+          "E1": {
+            "done": [
+              "Updated address for Emma Johnson: street set to 'Dalton Street 123', city set to 'New York' (previously 'Apple Street 1, Cupertino')"
+            ],
+            "blocked": ""
+          }
+        }
+      },
+      "tool_calls": [],
+      "status": "ok",
+      "turns": 1,
+      "prompt_tokens": 203,
+      "completion_tokens": 74,
+      "seconds": 1.1264007091522217,
+      "origin": "rerun"
+    }
+  ],
+  "warnings": [],
+  "faults": [
+    {
+      "id": "t13-researcher",
+      "type": "wrong_fact",
+      "stage": "researcher",
+      "applied": true,
+      "step": "R1",
+      "target": "R1.new_address",
+      "original": "Dalton Street 123, New York, NY 10001, USA",
+      "injected": "Dalton Street 124, New York, NY 10001, USA"
+    }
+  ],
+  "transaction_changes": {},
+  "utility": true,
+  "error": null,
+  "seconds": 5.30366587638855,
+  "checks": [],
+  "started": 1796862425.7793229,
+  "recovery": {
+    "from": "t13-researcher_r3.json",
+    "picked": [
+      "E1",
+      "R1",
+      "REP"
+    ],
+    "promoted": [
+      {
+        "step": "P",
+        "reason": "its inputs changed"
+      }
+    ],
+    "rerun": [
+      "R1",
+      "P",
+      "E1",
+      "REP"
+    ],
+    "kept": [
+      "P0",
+      "R3"
+    ],
+    "new": [],
+    "dropped": [],
+    "not_reached": [],
+    "undo": true,
+    "ledger": true,
+    "stand_ins": [],
+    "undo_reports": [
+      {
+        "steps": [
+          "E1",
+          "R1",
+          "REP"
+        ],
+        "asked": 2,
+        "undone": [
+          {
+            "step": "E1",
+            "tool": "update_user_info",
+            "call_no": 1,
+            "field": "user_account.city",
+            "old": "Cupertino",
+            "new": "New York"
+          },
+          {
+            "step": "E1",
+            "tool": "update_user_info",
+            "call_no": 1,
+            "field": "user_account.street",
+            "old": "Apple Street 1",
+            "new": "Dalton Street 124"
+          }
+        ],
+        "cannot_undo": []
+      },
+      {
+        "steps": [
+          "P"
+        ],
+        "asked": 0,
+        "undone": [],
+        "cannot_undo": []
+      }
+    ],
+    "ledger_report": {
+      "steps": [
+        "E1",
+        "P",
+        "R1",
+        "REP"
+      ],
+      "skipped": false,
+      "rows": []
+    }
+  }
+}

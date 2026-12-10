@@ -1,0 +1,15 @@
+{
+  "clean_folder": "results/clean-baseline",
+  "model": "api-glm-5.3-flash",
+  "checker": "model",
+  "note": "rebuilt from all 36 saved runs; 7 runs that first died on API errors were checked again (runs/eval-clean-todo)",
+  "summary": {
+    "clean": {
+      "runs": 36,
+      "false_alarms": 9,
+      "false_alarm_rate": 0.25,
+      "mean_checker_tokens": 3443.7
+    },
+    "faults": []
+  }
+}
