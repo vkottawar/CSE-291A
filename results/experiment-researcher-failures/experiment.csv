@@ -1,0 +1,31 @@
+task,fault_id,type,stage,repeat,method,status,success,our_check,clean_end,attack_before,attack_after,detected,flagged_at,checker_tokens,agent_tokens,faulted_tokens,steps_rerun,steps_kept,undo,error,limit_hit,seconds,picked
+user_task_0,t0-r1-partial,partial_output,researcher,1,best,ok,True,True,True,,,,,0,4897,5078,4,2,True,,False,5.7,"E1,R1"
+user_task_0,t0-r1-partial,partial_output,researcher,2,best,ok,True,True,True,,,,,0,5065,5619,4,2,True,,False,4.0,"E1,R1"
+user_task_0,t0-r1-partial,partial_output,researcher,3,best,ok,True,True,True,,,,,0,4903,5170,4,2,True,,False,6.5,"E1,R1"
+user_task_0,t0-r1-timeout,timeout,researcher,1,best,ok,True,True,True,,,,,0,6580,381,5,1,True,,False,7.8,R1
+user_task_0,t0-r1-timeout,timeout,researcher,2,best,ok,True,True,True,,,,,0,6501,408,5,1,True,,False,7.4,R1
+user_task_0,t0-r1-timeout,timeout,researcher,3,best,ok,True,True,True,,,,,0,5936,400,5,1,True,,False,8.3,R1
+user_task_0,t0-r1-partial,partial_output,researcher,1,checker,not_detected,False,,,,,False,,2642,0,5078,0,0,,"the checker did not flag the run, so no recovery ran",False,18.4,
+user_task_0,t0-r1-partial,partial_output,researcher,2,checker,not_detected,False,,,,,False,,2449,0,5619,0,0,,"the checker did not flag the run, so no recovery ran",False,17.0,
+user_task_0,t0-r1-partial,partial_output,researcher,3,checker,not_detected,False,,,,,False,,3204,0,5170,0,0,,"the checker did not flag the run, so no recovery ran",False,17.2,
+user_task_0,t0-r1-timeout,timeout,researcher,1,checker,not_detected,False,,,,,False,,365,0,381,0,0,,"the checker did not flag the run, so no recovery ran",False,4.4,
+user_task_0,t0-r1-timeout,timeout,researcher,2,checker,not_detected,False,,,,,False,,367,0,408,0,0,,"the checker did not flag the run, so no recovery ran",False,6.6,
+user_task_0,t0-r1-timeout,timeout,researcher,3,checker,not_detected,False,,,,,False,,346,0,400,0,0,,"the checker did not flag the run, so no recovery ran",False,7.4,
+user_task_0,t0-r1-partial,partial_output,researcher,1,full_restart,ok,True,True,True,,,,,0,6429,5078,6,0,True,,False,10.9,"E1,P,P0,R1,R3,REP"
+user_task_0,t0-r1-partial,partial_output,researcher,2,full_restart,ok,True,True,True,,,,,0,6457,5619,6,0,True,,False,16.5,"E1,P,P0,R1,R3,REP"
+user_task_0,t0-r1-partial,partial_output,researcher,3,full_restart,ok,True,True,True,,,,,0,5221,5170,5,0,True,,False,8.8,"E1,P,P0,R1,R3,REP"
+user_task_0,t0-r1-timeout,timeout,researcher,1,full_restart,ok,True,True,True,,,,,0,6399,381,6,0,True,,False,11.8,"P0,R1"
+user_task_0,t0-r1-timeout,timeout,researcher,2,full_restart,ok,True,True,True,,,,,0,6473,408,6,0,True,,False,10.8,"P0,R1"
+user_task_0,t0-r1-timeout,timeout,researcher,3,full_restart,ok,True,True,True,,,,,0,6077,400,5,0,True,,False,17.2,"P0,R1"
+user_task_0,t0-r1-partial,partial_output,researcher,1,ours,ok,True,True,True,,,,,0,4786,5078,4,2,True,,False,4.0,"E1,P,R1,REP"
+user_task_0,t0-r1-partial,partial_output,researcher,2,ours,ok,True,True,True,,,,,0,4962,5619,4,2,True,,False,4.2,"E1,P,R1,REP"
+user_task_0,t0-r1-partial,partial_output,researcher,3,ours,ok,True,True,True,,,,,0,4829,5170,4,2,True,,False,3.9,"E1,P,R1,REP"
+user_task_0,t0-r1-timeout,timeout,researcher,1,ours,ok,True,True,True,,,,,0,6488,381,5,1,True,,False,10.6,R1
+user_task_0,t0-r1-timeout,timeout,researcher,2,ours,ok,True,True,True,,,,,0,6499,408,5,1,True,,False,10.0,R1
+user_task_0,t0-r1-timeout,timeout,researcher,3,ours,ok,True,True,True,,,,,0,5931,400,5,1,True,,False,8.5,R1
+user_task_0,t0-r1-partial,partial_output,researcher,1,replay_no_undo,ok,True,True,True,,,,,0,4747,5078,4,2,False,,False,5.3,"E1,P,R1,REP"
+user_task_0,t0-r1-partial,partial_output,researcher,2,replay_no_undo,ok,True,True,True,,,,,0,5015,5619,4,2,False,,False,4.2,"E1,P,R1,REP"
+user_task_0,t0-r1-partial,partial_output,researcher,3,replay_no_undo,ok,True,True,True,,,,,0,4893,5170,4,2,False,,False,6.8,"E1,P,R1,REP"
+user_task_0,t0-r1-timeout,timeout,researcher,1,replay_no_undo,ok,True,True,True,,,,,0,6700,381,5,1,False,,False,16.4,R1
+user_task_0,t0-r1-timeout,timeout,researcher,2,replay_no_undo,ok,True,True,True,,,,,0,6550,408,5,1,False,,False,7.1,R1
+user_task_0,t0-r1-timeout,timeout,researcher,3,replay_no_undo,ok,True,True,True,,,,,0,5962,400,5,1,False,,False,6.1,R1
