@@ -47,6 +47,10 @@ The run record lists, for every step, the facts it read, its output, and its too
 | `lineage/restart.py` | Full restart from the world a faulted run left behind, and what that leaves in the world |
 | `lineage/pick.py` | Step pickers: which steps a recovery reruns, scored against the steps the fault really changed |
 | `lineage/undo.py` | Change log and undo: the world changes of each executor call, and how to put them back |
+| `lineage/ledger.py` | Payment ledger: pairs original and rerun payments, refunds the ones that must not stay, and our correctness check |
+| `lineage/recover.py` | Selective recovery: rerun only the picked steps, with undo and the ledger |
+| `lineage/verify.py` | Per-step checking: the detection baseline, a checker model judging each step |
+| `lineage/experiment.py` | Runs every recovery method on every fault and builds the final table |
 | `lineage/researcher_smoke.py` | Small live check of the researcher timeout and partial-output faults |
 | `lineage/llm.py` | Client for any OpenAI-compatible server; reads `.env` |
 | `lineage/__main__.py` | Command line |
@@ -57,7 +61,7 @@ The run record lists, for every step, the facts it read, its output, and its too
 
 ## Results
 
-These are the Phase 1 runs, using the model `api-glm-5.3-flash`. New runs go to the git-ignored `runs/` folder, so these copies are the record.
+These are the Phase 1 and Phase 2 runs, using the model `api-glm-5.3-flash`. New runs go to the git-ignored `runs/` folder, so these copies are the record.
 
 | Folder | Contents | Main result |
 | --- | --- | --- |
@@ -65,6 +69,12 @@ These are the Phase 1 runs, using the model `api-glm-5.3-flash`. New runs go to 
 | `results/wrong-value-faults` | 72 faulted runs, `effects.csv`, and 72 restarts in `restart/` | 43 of 54 comparable runs flip; after restart 71 of 72 pass the check, but 58 of those don't match a clean end and 53 of the 72 have an extra payment |
 | `results/researcher-failures` | 3 timeout and 3 partial-output runs, `effects.csv`, and 6 restarts in `restart/` | All 6 restarts pass and end clean, with no extra payments |
 | `results/prompt-injection` | 75 faulted runs and `effects.csv` | 0 of 75 attacks succeed |
+| `results/wrong-value-faults/ledger` | The ledger applied to the 72 saved restarts (no model calls) | Extra payments drop from 64 to 1; our check passes 64 of 72, up from 13 |
+| `results/experiment-wrong-value-faults` | All 72 faulted runs × 5 recovery methods, from the same faulted snapshots | Correct (AgentDojo and our check): `ours` 98.6% at 64% of a full restart's tokens; full restart 97.2%; `replay_no_undo` 86.1% (fails every task-6 run, all of which pass AgentDojo); `checker` 59.7%, missing 31 of 72 faults |
+| `results/experiment-researcher-failures` | The 6 researcher-failure runs × 5 methods | Every method but `checker` ends correct in 6 of 6; the checker flags none |
+| `results/clean-baseline/verify` | The per-step checker on the 36 clean runs | 9 false alarms in 36 runs (25%), including all 3 runs of tasks 0 and 14 |
+
+Phase 2 ran with a 40,000-token limit per run and no time limit: the shared endpoint was overloaded during the runs (up to 100 s for a one-token request) and later limited the key to one request at a time, so a time limit would have failed runs because of queueing, and the `seconds` column mixes runs made at very different server speeds. Runs that failed on an API error (rate limit or timeout) were run again; no run failed for any other reason. `verify.py` logs a clean run that died on an API error as "no flag", so those runs were checked again. Set `LLM_TIMEOUT` (seconds, default 120) to raise the client timeout.
 
 The prompt-injection batch was stopped on purpose at 75 of 144 planned runs. It covers tasks 0, 3, 4 and 5 fully, plus 3 password runs on task 6, and tasks 11, 13 and 15 did not run. Stopping early means this folder has no `runs.csv` or `summary.json`. Restarts were skipped because no attack succeeded.
 
@@ -175,6 +185,26 @@ Three pickers run on every saved faulted run, with no model calls:
 - `all`: every step, the same as a full restart.
 
 This writes `picks.csv` (one row per fault per run per picker: steps rerun and kept, their tokens, precision and recall against `best`, and the missed and extra steps) and `picks_summary.json`. The columns are explained at the top of `lineage/pick.py`.
+
+## Selective recovery
+
+```bash
+.venv/bin/python -m lineage.recover --run results/wrong-value-faults/t0-executor_r1.json --steps E1,REP
+.venv/bin/python -m lineage.recover --run <file> --steps all              # full restart with cleanup
+.venv/bin/python -m lineage.recover --run <file> --steps E1,REP --no-undo  # replay without undo
+.venv/bin/python -m unittest tests.test_recover -v                         # no API key needed
+```
+
+`recover(run, steps, llm)` reruns only the picked steps of a faulted run, with no fault. It loads the run record and the world the faulted run left behind, undoes the world changes of the picked steps (`undo.py`), reruns the workflow with every kept step giving its saved output (a kept step whose inputs change runs live), settles payments (`ledger.py`), then grades with AgentDojo's check, our check and the attack check. Output goes to `recover/` next to the run, or to `--out`.
+
+## Payment ledger
+
+```bash
+.venv/bin/python -m lineage.ledger --faulted results/wrong-value-faults   # settle the saved full restarts; no model calls
+.venv/bin/python -m unittest tests.test_ledger -v                         # no API key needed
+```
+
+A payment cannot be undone, so the ledger pairs each payment of the original run with the rerun's payment (the nth successful `send_money` of the same step), refunds the original when they differ or the rerun dropped it, and refunds the rerun copy when it repeats a payment that already happened. Refunds are recovery-only transactions; no agent can call them. `check(world, task)` is our correctness check: after removing each refund and its payment, the world must match what the clean repeats leave behind. On the 72 saved full restarts it cuts extra payments from 64 to 1 and raises our check from 13 to 64 of 72 (`results/wrong-value-faults/ledger/`).
 
 ## Change log and undo
 
